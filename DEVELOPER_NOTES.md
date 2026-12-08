@@ -15,7 +15,8 @@ Bu dosya dahili geliştirme notları içindir. Kullanıcı arayüzünde teknik k
 - Kurye konumu canlı paylaşılmaz; görev listesi ve mevcut teslimat aşaması kurye konumunun yerine geçmez. Tamir `ready_for_delivery` olmadan dönüş yolculuğu başlatılamaz; talep yalnız teslimat tamamlanınca `completed` olur.
 - Kurye ataması yalnız `assigned` veya `accepted` aşamasında değiştirilebilir. Talep başına tek teslimat döngüsü vardır; tamamlanan teslimat tekrar açılamaz.
 - Günlük site istatistikleri `daily_site_metrics` tablosunda yalnız toplu ziyaret oturumu ve başarılı giriş sayılarını tutar. Ziyaret sayacı tarayıcı sekmesi oturumu başına günde bir kez işler; IP veya sayfa gezinme geçmişi kaydetmez. Sayaç adminin `/admin/users` ekranında son 30 gün için görünür. Yeni tablo `007_daily_site_metrics.sql` ile eklenir.
-- E-posta doğrulama, parola sıfırlama ve giriş denemesi hız sınırı henüz yoktur.
+- E-posta doğrulama ve parola sıfırlama yalnız `RESEND_API_KEY` ve `MAIL_FROM` tanımlıysa çalışır; tanımlı değilse yeni hesaplar doğrulanmadan açılır. Canlı ortamda ikisini de tanımlayın.
+- Giriş, kayıt, sıfırlama, talep açma ve ziyaret sayacında hız sınırı vardır; IP yalnız özetlenerek saklanır. Parola değişince eski oturumlar düşer.
 - Google ve Microsoft OAuth için gereken ortam değişkenleri ve callback adresleri `AUTH_SETUP.md` içindedir.
 - E-posta/parola girişi `app/giris/actions.ts` içindeki Auth.js Server Action yolunu kullanır. İstemciden doğrudan credentials callback’ine gönderim mobil tarayıcılarda `MissingCSRF` üretebildiği için girişte Server Action tercih edilir; Auth.js’in CSRF kontrollerini genel olarak kapatmayın.
 

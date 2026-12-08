@@ -11,14 +11,14 @@ export async function GET(_request: Request, context: RouteContext) {
     const actor = await getCurrentUser();
     const { requestId } = await context.params;
     const access = await query(
-      `SELECT r.id
+      `SELECT r.id, r.assigned_technician_id
        FROM repair_requests r
        WHERE r.id = $1 AND (
          $2 IN ('admin', 'staff') OR
          ($2 = 'customer' AND r.customer_user_id = $3) OR
          ($2 = 'technician' AND (
            r.assigned_technician_id = $3 OR
-           EXISTS (SELECT 1 FROM repair_offers o WHERE o.request_id = r.id AND o.technician_id = $3)
+           EXISTS (SELECT 1 FROM repair_offers o WHERE o.request_id = r.id AND o.technician_id = $3 AND o.status = 'pending')
          ))
        )`,
       [requestId, actor.role, actor.id],
@@ -40,7 +40,10 @@ export async function GET(_request: Request, context: RouteContext) {
        LIMIT 100`,
       [requestId],
     );
-    return NextResponse.json({ events: result.rows });
+    // Henüz atanmamış (teklif bekleyen) usta kişi adlarını görmez.
+    const hideNames = actor.role === "technician" && access.rows[0].assigned_technician_id !== actor.id;
+    const events = hideNames ? result.rows.map((row) => ({ ...row, actor_name: null, courier_name: null })) : result.rows;
+    return NextResponse.json({ events });
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return NextResponse.json({ error: "Giriş yapman gerekiyor." }, { status: 401 });
     if (error instanceof PermissionDeniedError) return NextResponse.json({ error: "Bu işlem için yetkin yok." }, { status: 403 });

@@ -1,5 +1,6 @@
 import "server-only";
 import { auth } from "@/auth";
+import { credentialStamp } from "@/lib/credentials";
 import { query } from "@/lib/db";
 import type { AppRole } from "@/types/next-auth";
 
@@ -30,12 +31,13 @@ export async function getCurrentUser(allowedRoles?: AppRole[]): Promise<CurrentU
   const userId = session?.user?.id;
   if (!userId) throw new AuthenticationRequiredError();
 
-  const result = await query<{ id: string; full_name: string; email: string; role: AppRole; is_active: boolean; available: boolean }>(
-    `SELECT id, full_name, email, role, is_active, available FROM users WHERE id = $1 LIMIT 1`,
+  const result = await query<{ id: string; full_name: string; email: string; role: AppRole; is_active: boolean; available: boolean; password_hash: string | null }>(
+    `SELECT id, full_name, email, role, is_active, available, password_hash FROM users WHERE id = $1 LIMIT 1`,
     [userId],
   );
   const row = result.rows[0];
   if (!row || !row.is_active) throw new AuthenticationRequiredError();
+  if (session.user.stamp !== credentialStamp(row.password_hash)) throw new AuthenticationRequiredError();
   if (allowedRoles && !allowedRoles.includes(row.role)) throw new PermissionDeniedError();
 
   return { id: row.id, name: row.full_name, email: row.email, role: row.role, available: row.available };

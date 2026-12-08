@@ -1,4 +1,5 @@
 import "server-only";
+import { createHmac } from "node:crypto";
 import { query } from "@/lib/db";
 
 // Her anahtar için zaman penceresinde sayaç tutar. Vercel'de bellek tabanlı sayaç
@@ -13,6 +14,8 @@ export async function consumeRateLimit(key: string, limit: number, windowMinutes
      RETURNING hits`,
     [key, windowMinutes],
   );
+  // Tablo sınırsız büyümesin; en uzun pencere bir saattir.
+  if (Math.random() < 0.01) await query(`DELETE FROM rate_limits WHERE window_start < now() - interval '1 day'`);
   return result.rows[0].hits <= limit;
 }
 
@@ -20,8 +23,9 @@ export async function clearRateLimit(key: string) {
   await query(`DELETE FROM rate_limits WHERE key = $1`, [key]);
 }
 
-// İstemci IP'si; Vercel `x-forwarded-for` başlığını ekler.
+// İstemci IP'sinin özeti; ham IP saklanmaz. Vercel `x-forwarded-for` başlığını ekler.
 export function clientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
-  return forwarded?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
+  const ip = forwarded?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
+  return createHmac("sha256", process.env.AUTH_SECRET ?? "rate-limit").update(ip).digest("hex").slice(0, 32);
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import { randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { query, withTransaction } from "@/lib/db";
 import type { AppRole } from "@/types/next-auth";
@@ -24,6 +24,11 @@ type AccountRow = {
   is_active: boolean;
   created_at: Date;
 };
+
+// Oturuma yazılan parola damgası: parola değişince eski oturumlar geçersiz olur.
+export function credentialStamp(passwordHash: string | null) {
+  return createHash("sha256").update(passwordHash ?? "").digest("hex").slice(0, 32);
+}
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
@@ -135,24 +140,18 @@ export async function findOrCreateOAuthAccount(input: {
       [input.provider, input.providerAccountId],
     );
     if (linked.rows[0]) return linked.rows[0].is_active ? linked.rows[0] : null;
-    const existing = await client.query<AccountRow>(
-      `SELECT id, full_name, email, password_hash, role, is_active, created_at
-       FROM users WHERE lower(email) = $1 LIMIT 1 FOR UPDATE`,
-      [email],
+    // Doğrulanmamış e-postayla hesap açılmaz. Mevcut bir hesaba e-posta eşleşmesiyle de
+    // bağlanılmaz: o hesabı adresin sahibi olmayan biri önceden açmış olabilir.
+    if (!input.emailVerified) return null;
+    const existing = await client.query(`SELECT 1 FROM users WHERE lower(email) = $1 LIMIT 1`, [email]);
+    if (existing.rowCount) return null;
+    const created = await client.query<AccountRow>(
+      `INSERT INTO users (id, full_name, email, role, email_verified_at)
+       VALUES ($1, $2, $3, 'customer', now())
+       RETURNING id, full_name, email, password_hash, role, is_active, created_at`,
+      [randomUUID(), input.name.trim().slice(0, 80) || email, email],
     );
-    let user = existing.rows[0];
-    if (user && !input.emailVerified) return null;
-    if (user && !user.is_active) return null;
-    if (user) await client.query(`UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1`, [user.id]);
-    if (!user) {
-      const created = await client.query<AccountRow>(
-        `INSERT INTO users (id, full_name, email, role, email_verified_at)
-         VALUES ($1, $2, $3, 'customer', now())
-         RETURNING id, full_name, email, password_hash, role, is_active, created_at`,
-        [randomUUID(), input.name.trim().slice(0, 80) || email, email],
-      );
-      user = created.rows[0];
-    }
+    const user = created.rows[0];
 
     const account = await client.query(
       `INSERT INTO oauth_accounts (provider, provider_account_id, user_id)

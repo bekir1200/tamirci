@@ -32,5 +32,8 @@ export async function sendMail(input: { to: string; subject: string; text: strin
 }
 
 export function siteUrl(request: Request) {
-  return process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
+  // Vercel'de istek başlığına güvenmek yerine projenin yayın alan adı kullanılır.
+  const production = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return production ? `https://${production}` : new URL(request.url).origin;
 }

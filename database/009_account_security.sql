@@ -6,10 +6,18 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   window_start timestamptz NOT NULL DEFAULT now()
 );
 
-ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at timestamptz;
-
 -- Mevcut hesaplar şifreli giriş ile kullanılıyordu; kilitlenmemeleri için doğrulanmış sayılır.
-UPDATE users SET email_verified_at = created_at WHERE email_verified_at IS NULL;
+-- migrate.cjs bu dosyayı her seferinde çalıştırdığı için bu yalnızca sütun ilk eklenirken yapılır.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'email_verified_at'
+  ) THEN
+    ALTER TABLE users ADD COLUMN email_verified_at timestamptz;
+    UPDATE users SET email_verified_at = created_at;
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS account_tokens (
   token_hash text PRIMARY KEY,

@@ -9,14 +9,20 @@ import { provinces } from "@/lib/provinces";
 import { PhoneCombobox } from "./phone-combobox";
 
 const issues = ["Ekran değişimi", "Pil değişimi", "Şarj soketi", "Kamera arızası", "Ses / mikrofon sorunu", "Diğer"];
-// Taslak yalnızca bu tarayıcıda tutulur; IMEI bilinçli olarak kaydedilmez.
+// Taslak yalnızca bu tarayıcıda, en çok 2 saat tutulur; IMEI bilinçli olarak kaydedilmez.
+const DRAFT_TTL_MS = 2 * 60 * 60 * 1000;
 const DRAFT_KEY = "alojetcep-request-draft";
 const DRAFT_FIELDS = ["brand", "model", "issue", "description", "customer", "phone", "city", "district", "deliveryAddress"] as const;
 
 function readDraft(): Record<string, unknown> | null {
   try {
     const raw = window.localStorage.getItem(DRAFT_KEY);
-    return raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+    const draft = raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+    if (draft && !(typeof draft.savedAt === "number" && Date.now() - draft.savedAt < DRAFT_TTL_MS)) {
+      window.localStorage.removeItem(DRAFT_KEY);
+      return null;
+    }
+    return draft;
   } catch { return null; }
 }
 
@@ -24,7 +30,7 @@ function saveDraft(form: HTMLFormElement) {
   try {
     const data = new FormData(form);
     const draft = Object.fromEntries(DRAFT_FIELDS.map((key) => [key, String(data.get(key) ?? "")]));
-    window.localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, savedAt: Date.now() }));
   } catch { /* Storage may be unavailable (private mode); the form still works. */ }
 }
 

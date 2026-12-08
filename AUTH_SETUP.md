@@ -29,4 +29,4 @@ Sağlayıcı uygulamalarında web yönlendirme URI'si olarak tam callback adresi
 - Yerel Microsoft: `http://127.0.0.1:3005/api/auth/callback/microsoft-entra-id`
 - Canlı ortam: aynı yolları Vercel alan adınızla kullanın (`https://<alan-adiniz>/api/auth/callback/google` ve `https://<alan-adiniz>/api/auth/callback/microsoft-entra-id`).
 
-Kimlik bilgileri ve `AUTH_SECRET` eklenip uygulama yeniden başlatılınca ilgili OAuth düğmeleri etkinleşir. OAuth sağlayıcılarından gelen hesaplar doğrulanmış e-posta üzerinden bağlanır ve yeni OAuth hesapları `customer` rolüyle açılır.
+Kimlik bilgileri ve `AUTH_SECRET` eklenip uygulama yeniden başlatılınca ilgili OAuth düğmeleri etkinleşir. Yeni OAuth hesapları yalnız sağlayıcının doğruladığı e-postayla ve `customer` rolüyle açılır. Aynı e-postayla kayıtlı mevcut hesaba otomatik bağlama yapılmaz. Microsoft e-posta doğrulama bilgisi okunmadığı için Microsoft ile yeni hesap açılamaz.

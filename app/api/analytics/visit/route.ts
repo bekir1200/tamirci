@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { recordDailyMetric } from "@/lib/analytics";
+import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    await recordDailyMetric("visits");
+    if (await consumeRateLimit(`visit:${clientIp(request)}`, 30, 60)) await recordDailyMetric("visits");
     return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Ziyaret kaydedilemedi." }, { status: 503 });
