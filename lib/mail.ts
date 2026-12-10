@@ -27,6 +27,7 @@ export async function sendMail(input: { to: string; subject: string; text: strin
       subject: input.subject,
       text: input.text,
     }),
+    signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw new Error(`Mail provider responded with ${response.status}`);
 }
