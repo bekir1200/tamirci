@@ -7,7 +7,7 @@ import { Activity, ArrowRight, CheckCircle2, FileText, Headphones, Menu, Package
 import type { AppRole } from "@/types/next-auth";
 import { operator } from "@/lib/legal";
 
-type Section = "requests" | "technicians" | "billing" | "users" | "account" | "report";
+type Section = "requests" | "technicians" | "billing" | "users" | "account" | "report" | "customers";
 
 export default function PanelSidebar({ role, name, active }: { role: AppRole; name: string; active: Section }) {
   const [open, setOpen] = useState(false);
@@ -15,7 +15,7 @@ export default function PanelSidebar({ role, name, active }: { role: AppRole; na
     { href: "/panel", label: "Genel Bakış", icon: Activity },
       { href: "/panel/talepler", label: "Talepler", icon: FileText, section: "requests" as const },
       { href: "/panel/ustalar", label: "Ustalar", icon: Users, section: "technicians" as const },
-      { href: "/panel/talepler?ara=1", label: "Müşteri ara", icon: Smartphone },
+      { href: "/panel/musteriler", label: "Müşteri ara", icon: Smartphone, section: "customers" as const },
   ] : role === "technician" ? [
     { href: "/panel", label: "İşlerim", icon: Wrench },
     { href: "/panel", label: "İş geçmişim", icon: CheckCircle2 },
