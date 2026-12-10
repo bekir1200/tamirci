@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LoaderCircle, Save, Shield } from "lucide-react";
+import { Copy, KeyRound, LoaderCircle, Lock, Save, Search, Shield, Trash2, Unlock } from "lucide-react";
 
 type UserRow = {
   id: string; name: string; email: string; role: string; shopName: string; city: string;
@@ -18,6 +18,51 @@ export default function UserRoles({ initialUsers, adminId }: { initialUsers: Use
   const [specialtyDrafts, setSpecialtyDrafts] = useState<Record<string, string>>(() => Object.fromEntries(initialUsers.map((user) => [user.id, user.specialties.join(", ")])));
   const [savingId, setSavingId] = useState("");
   const [notice, setNotice] = useState("");
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
+  const [resetLink, setResetLink] = useState<{ userId: string; link: string } | null>(null);
+  const needle = search.trim().toLocaleLowerCase("tr-TR");
+  const visible = users.filter((user) => (!roleFilter || user.role === roleFilter) && `${user.name} ${user.email} ${user.shopName}`.toLocaleLowerCase("tr-TR").includes(needle));
+
+  async function send(url: string, method: string, body?: unknown) {
+    const response = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+    const result = await response.json() as { error?: string; link?: string };
+    if (!response.ok) throw new Error(result.error ?? "İşlem tamamlanamadı.");
+    return result;
+  }
+
+  async function run(userId: string, action: () => Promise<void>) {
+    setSavingId(userId);
+    setNotice("");
+    try { await action(); }
+    catch (error) { setNotice(error instanceof Error ? error.message : "İşlem tamamlanamadı."); }
+    finally { setSavingId(""); }
+  }
+
+  function toggleActive(user: UserRow) {
+    if (user.isActive && !window.confirm(`${user.name} hesabı kapatılsın mı? Giriş yapamayacak.`)) return;
+    void run(user.id, async () => {
+      await send(`/api/admin/users/${user.id}`, "PATCH", { isActive: !user.isActive });
+      update(user.id, { isActive: !user.isActive });
+      setNotice(`${user.name} hesabı ${user.isActive ? "kapatıldı" : "açıldı"}.`);
+    });
+  }
+
+  function remove(user: UserRow) {
+    if (!window.confirm(`${user.name} (${user.email}) kalıcı olarak silinsin mi? Bu geri alınamaz.`)) return;
+    void run(user.id, async () => {
+      await send(`/api/admin/users/${user.id}`, "DELETE");
+      setUsers((current) => current.filter((item) => item.id !== user.id));
+      setNotice(`${user.name} silindi.`);
+    });
+  }
+
+  function createResetLink(user: UserRow) {
+    void run(user.id, async () => {
+      const result = await send(`/api/admin/users/${user.id}/reset-link`, "POST");
+      setResetLink({ userId: user.id, link: result.link ?? "" });
+    });
+  }
 
   async function save(user: UserRow) {
     setSavingId(user.id);
@@ -45,9 +90,13 @@ export default function UserRoles({ initialUsers, adminId }: { initialUsers: Use
 
   return (
     <div className="admin-user-list">
-      <div className="admin-user-list-heading"><div><strong>{users.length} kullanıcı</strong><span>Yeni kayıtlar varsayılan olarak müşteri rolüyle açılır.</span></div><Shield size={20}/></div>
+      <div className="admin-user-list-heading"><div><strong>{visible.length === users.length ? `${users.length} kullanıcı` : `${visible.length} / ${users.length} kullanıcı`}</strong><span>Yeni kayıtlar varsayılan olarak müşteri rolüyle açılır.</span></div><Shield size={20}/></div>
+      <div className="operations-toolbar">
+        <label><Search size={18}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Ad, e-posta veya atölye ara" aria-label="Kullanıcı ara"/></label>
+        <select className="toolbar-select" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)} aria-label="Role göre filtrele"><option value="">Tüm roller</option>{roles.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+      </div>
       {notice && <p className="admin-users-notice" role="status">{notice}</p>}
-      {users.length === 0 ? <div className="admin-users-empty">Henüz kayıtlı kullanıcı yok.</div> : users.map((user) => (
+      {visible.length === 0 ? <div className="admin-users-empty">Eşleşen kullanıcı yok.</div> : visible.map((user) => (
         <article className="admin-user-card" key={user.id}>
           <div className="admin-user-summary"><span className="admin-user-avatar">{user.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toLocaleUpperCase("tr-TR")}</span><div><strong>{user.name}</strong><span>{user.email}</span></div><span className={`admin-user-state ${user.isActive ? "active" : "inactive"}`}>{user.isActive ? "Aktif" : "Kapalı"}</span></div>
           <div className="admin-user-fields">
@@ -61,6 +110,15 @@ export default function UserRoles({ initialUsers, adminId }: { initialUsers: Use
               <label className="admin-user-specialties">Uzmanlıklar<input value={specialtyDrafts[user.id] ?? ""} maxLength={240} onChange={(event) => setSpecialtyDrafts((current) => ({ ...current, [user.id]: event.target.value }))} placeholder="Ekran, iPhone, Samsung"/></label>
             </>}
           </div>
+          {user.id !== adminId && <div className="admin-user-manage">
+            <button className="button button-secondary" onClick={() => createResetLink(user)} disabled={Boolean(savingId) || !user.isActive}><KeyRound size={15}/> Parola bağlantısı</button>
+            <button className="button button-secondary" onClick={() => toggleActive(user)} disabled={Boolean(savingId)}>{user.isActive ? <><Lock size={15}/> Hesabı kapat</> : <><Unlock size={15}/> Hesabı aç</>}</button>
+            <button className="button button-danger-outline" onClick={() => remove(user)} disabled={Boolean(savingId)}><Trash2 size={15}/> Sil</button>
+          </div>}
+          {resetLink?.userId === user.id && <div className="admin-user-reset" role="status">
+            <span>Bu bağlantıyı yalnızca {user.name} ile paylaş. 1 saat geçerli, tek kullanımlık.</span>
+            <div><input readOnly value={resetLink.link} aria-label="Parola sıfırlama bağlantısı" onFocus={(event) => event.currentTarget.select()}/><button className="button button-secondary" onClick={() => void navigator.clipboard.writeText(resetLink.link).then(() => setNotice("Bağlantı kopyalandı."))}><Copy size={15}/> Kopyala</button></div>
+          </div>}
           <div className="admin-user-actions"><small>{user.id === adminId ? "Yönetici hesabın" : "Değişiklikler kaydedildiğinde uygulanır"}</small><button className="button button-primary" onClick={() => void save(user)} disabled={Boolean(savingId)}>{savingId === user.id ? <LoaderCircle className="credentials-spinner" size={17}/> : <><Save size={16}/> Kaydet</>}</button></div>
         </article>
       ))}
