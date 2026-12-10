@@ -47,6 +47,7 @@ export default async function AdminUsersPage() {
       </header>
       <section className="admin-users-main">
         <div className="admin-users-intro"><span className="request-eyebrow"><ShieldCheck size={16}/> YÖNETİM</span><h1>Kullanıcılar ve roller</h1><p>Kayıtlı kişilere görevlerine uygun erişim ver.</p></div>
+        <div className="admin-users-columns">
         <section className="admin-analytics" aria-labelledby="admin-analytics-title">
           <div className="admin-analytics-heading"><div><span className="request-eyebrow">GÜNLÜK İSTATİSTİKLER</span><h2 id="admin-analytics-title">Site ziyaretleri</h2><p>Türkiye saatine göre son 30 gün.</p></div></div>
           <div className="admin-analytics-totals"><article><span>Bugünkü ziyaret oturumları</span><strong>{Number(todayMetrics?.visits ?? 0).toLocaleString("tr-TR")}</strong></article><article><span>Bugünkü başarılı girişler</span><strong>{Number(todayMetrics?.sign_ins ?? 0).toLocaleString("tr-TR")}</strong></article></div>
@@ -59,6 +60,7 @@ export default async function AdminUsersPage() {
           district: row.district ? String(row.district) : "", specialties: Array.isArray(row.specialties) ? row.specialties.map(String) : [],
           available: Boolean(row.available), isActive: Boolean(row.is_active),
         }))} adminId={admin.id}/>
+        </div>
       </section>
     </main></div>
   );

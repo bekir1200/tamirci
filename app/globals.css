@@ -1942,3 +1942,11 @@ a.help-card { text-decoration: none; color: inherit; }
 .report-table th:first-child, .report-table td:first-child { text-align: left; }
 .report-table td small { display: block; color: var(--color-muted); font-size: 12px; }
 @media (max-width: 760px) { .report-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Geniş ekranda kullanıcı listesi solda, ziyaret istatistikleri sağda. */
+@media (min-width: 1200px) {
+  .admin-users-main { max-width: 1400px; }
+  .admin-users-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .admin-users-columns > .admin-user-list { order: -1; }
+  .admin-users-columns > .admin-analytics { margin: 0; }
+}
