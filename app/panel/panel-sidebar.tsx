@@ -3,11 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { Activity, ArrowRight, CheckCircle2, FileText, Headphones, Menu, PackageCheck, ReceiptText, Settings2, ShieldCheck, Smartphone, TrendingUp, Users, UserRound, Wrench, X } from "lucide-react";
+import { Activity, ArrowRight, CheckCircle2, FileText, Headphones, Menu, PackageCheck, ReceiptText, Settings2, ShieldCheck, Smartphone, TrendingUp, Truck, Users, UserRound, Wrench, X } from "lucide-react";
 import type { AppRole } from "@/types/next-auth";
 import { operator } from "@/lib/legal";
 
-type Section = "requests" | "technicians" | "billing" | "users" | "account" | "report" | "customers";
+type Section = "requests" | "technicians" | "billing" | "users" | "account" | "report" | "customers" | "couriers";
 
 export default function PanelSidebar({ role, name, active }: { role: AppRole; name: string; active: Section }) {
   const [open, setOpen] = useState(false);
@@ -15,6 +15,7 @@ export default function PanelSidebar({ role, name, active }: { role: AppRole; na
     { href: "/panel", label: "Genel Bakış", icon: Activity },
       { href: "/panel/talepler", label: "Talepler", icon: FileText, section: "requests" as const },
       { href: "/panel/ustalar", label: "Ustalar", icon: Users, section: "technicians" as const },
+      { href: "/panel/kuryeler", label: "Kuryeler", icon: Truck, section: "couriers" as const },
       { href: "/panel/musteriler", label: "Müşteri ara", icon: Smartphone, section: "customers" as const },
   ] : role === "technician" ? [
     { href: "/panel", label: "İşlerim", icon: Wrench },

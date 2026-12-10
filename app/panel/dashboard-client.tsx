@@ -378,6 +378,7 @@ export default function PanelDashboard({ user }: { user: CurrentUser }) {
             <button className="nav-item active" onClick={() => { setMobileNav(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}><Activity size={18} /><span>Genel Bakış</span></button>
             <Link className="nav-item" href="/panel/talepler" onClick={() => setMobileNav(false)}><FileText size={18} /><span>Talepler</span><span className="nav-count">{requests.length}</span></Link>
             <Link className="nav-item" href="/panel/ustalar" onClick={() => setMobileNav(false)}><Users size={18} /><span>Ustalar</span><span className="presence-dot" /></Link>
+            <Link className="nav-item" href="/panel/kuryeler" onClick={() => setMobileNav(false)}><Truck size={18} /><span>Kuryeler</span></Link>
             <Link className="nav-item" href="/panel/musteriler" onClick={() => setMobileNav(false)}><Smartphone size={18} /><span>Müşteri ara</span></Link>
           </> : screen === "technician" ? <>
             <button className={`nav-item ${technicianView === "current" ? "active" : ""}`} onClick={() => { setTechnicianView("current"); setMobileNav(false); }}><Wrench size={18} /><span>İşlerim</span></button>

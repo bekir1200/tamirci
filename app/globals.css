@@ -1950,3 +1950,8 @@ a.help-card { text-decoration: none; color: inherit; }
   .admin-users-columns > .admin-user-list { order: -1; }
   .admin-users-columns > .admin-analytics { margin: 0; }
 }
+
+/* Kurye listesi */
+.courier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; gap: 14px; }
+.courier-grid h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; }
+.courier-grid .operations-history > div > span { white-space: normal; }
