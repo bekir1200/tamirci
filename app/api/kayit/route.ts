@@ -34,8 +34,8 @@ export async function POST(request: Request) {
   if (!isEmail(email)) {
     return NextResponse.json({ error: "Geçerli bir e-posta adresi gir." }, { status: 400 });
   }
-  if (password.length < 10 || password.length > 128) {
-    return NextResponse.json({ error: "Parola 10 ile 128 karakter arasında olmalı." }, { status: 400 });
+  if (password.length < 6 || password.length > 128) {
+    return NextResponse.json({ error: "Parola 6 ile 128 karakter arasında olmalı." }, { status: 400 });
   }
 
   try {

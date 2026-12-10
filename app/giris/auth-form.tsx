@@ -45,8 +45,8 @@ export default function AuthForm({ mode, error, notice }: AuthFormProps) {
         setPending(false);
         return;
       }
-      if (password.length < 10) {
-        setMessage("Parolan en az 10 karakter olmalı.");
+      if (password.length < 6) {
+        setMessage("Parolan en az 6 karakter olmalı.");
         setPending(false);
         return;
       }
@@ -109,13 +109,13 @@ export default function AuthForm({ mode, error, notice }: AuthFormProps) {
       </label>
       <label className="credentials-field">
         <span>Parola</span>
-        <input name="password" type="password" autoComplete={mode === "register" ? "new-password" : "current-password"} placeholder={mode === "register" ? "En az 10 karakter" : "Parolanız"} required minLength={mode === "register" ? 10 : 1} maxLength={128} />
+        <input name="password" type="password" autoComplete={mode === "register" ? "new-password" : "current-password"} placeholder={mode === "register" ? "En az 6 karakter" : "Parolanız"} required minLength={mode === "register" ? 6 : 1} maxLength={128} />
       </label>
       {mode === "login" && <Link className="credentials-forgot" href="/parola-sifirla">Parolanı mı unuttun?</Link>}
       {mode === "register" && (
         <label className="credentials-field">
           <span>Parola tekrarı</span>
-          <input name="passwordConfirmation" type="password" autoComplete="new-password" placeholder="Parolanızı yeniden yazın" required minLength={10} maxLength={128} />
+          <input name="passwordConfirmation" type="password" autoComplete="new-password" placeholder="Parolanızı yeniden yazın" required minLength={6} maxLength={128} />
         </label>
       )}
       {message && <p className="credentials-message" role="alert">{message}</p>}

@@ -83,11 +83,11 @@ export function NewPasswordForm({ token }: { token: string }) {
     <form className="credentials-form" onSubmit={submit}>
       <label className="credentials-field">
         <span>Yeni parola</span>
-        <input name="password" type="password" autoComplete="new-password" placeholder="En az 10 karakter" required minLength={10} maxLength={128} />
+        <input name="password" type="password" autoComplete="new-password" placeholder="En az 6 karakter" required minLength={6} maxLength={128} />
       </label>
       <label className="credentials-field">
         <span>Parola tekrarı</span>
-        <input name="passwordConfirmation" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />
+        <input name="passwordConfirmation" type="password" autoComplete="new-password" required minLength={6} maxLength={128} />
       </label>
       {error && <p className="credentials-message" role="alert">{error}</p>}
       <button className="credentials-submit" type="submit" disabled={pending}>

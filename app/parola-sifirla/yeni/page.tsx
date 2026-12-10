@@ -18,7 +18,7 @@ export default async function NewPasswordPage({ searchParams }: { searchParams: 
       <section className="login-card" aria-labelledby="new-password-title">
         <span className="login-kicker"><span /> YENİ PAROLA</span>
         <h1 id="new-password-title">Yeni parolanı belirle.</h1>
-        <p className="login-intro">Parolan en az 10 karakter olmalı.</p>
+        <p className="login-intro">Parolan en az 6 karakter olmalı.</p>
         {token ? <NewPasswordForm token={token} /> : <p className="credentials-message" role="alert">Bağlantı eksik. Yeni bir sıfırlama bağlantısı iste.</p>}
       </section>
     </main>

@@ -16,8 +16,8 @@ export async function POST(request: Request) {
   const token = typeof values.token === "string" ? values.token : "";
   const password = typeof values.password === "string" ? values.password : "";
 
-  if (password.length < 10 || password.length > 128) {
-    return NextResponse.json({ error: "Parola 10 ile 128 karakter arasında olmalı." }, { status: 400 });
+  if (password.length < 6 || password.length > 128) {
+    return NextResponse.json({ error: "Parola 6 ile 128 karakter arasında olmalı." }, { status: 400 });
   }
 
   try {
