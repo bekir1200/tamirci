@@ -19,6 +19,7 @@ export async function GET() {
       const result = await query(
         `SELECT r.id, r.reference, r.customer_name, r.customer_email, r.customer_phone, r.device, r.issue,
                 r.description, r.repair_notes, r.imei, r.warranty_status, r.warranty_expires_on, r.warranty_checked_at, r.delivery_address, r.city, r.district, r.status, r.priority, r.created_at,
+                r.technician_quote_amount, r.customer_quote_amount, r.quote_rejected_at,
                 r.assigned_technician_id,
                 t.full_name AS technician_name,
                 d.status AS delivery_status, d.courier_id AS assigned_courier_id,
@@ -34,7 +35,7 @@ export async function GET() {
       const result = await query(
         `SELECT r.id, r.reference, CASE WHEN o.status = 'accepted' THEN r.customer_name ELSE NULL END AS customer_name,
                 CASE WHEN o.status = 'accepted' THEN r.customer_phone ELSE NULL END AS customer_phone,
-                r.device, r.issue, r.description, CASE WHEN o.status = 'accepted' THEN r.repair_notes ELSE NULL END AS repair_notes, CASE WHEN o.status = 'accepted' THEN r.imei ELSE NULL END AS imei, CASE WHEN o.status = 'accepted' THEN r.delivery_address ELSE NULL END AS delivery_address, r.city, r.district, r.status,
+                r.device, r.issue, r.description, CASE WHEN o.status = 'accepted' THEN r.technician_quote_amount ELSE NULL END AS technician_quote_amount, CASE WHEN o.status = 'accepted' THEN r.repair_notes ELSE NULL END AS repair_notes, CASE WHEN o.status = 'accepted' THEN r.imei ELSE NULL END AS imei, CASE WHEN o.status = 'accepted' THEN r.delivery_address ELSE NULL END AS delivery_address, r.city, r.district, r.status,
                 r.assigned_technician_id, u.full_name AS technician_name,
                 d.status AS delivery_status, d.courier_id AS assigned_courier_id,
                 c.full_name AS assigned_courier_name,
@@ -53,7 +54,8 @@ export async function GET() {
       const result = await query(
         `SELECT r.id, r.reference, r.customer_name, r.device, r.issue, r.city, r.district, r.status,
                 r.priority, r.description,
-                CASE WHEN r.status IN ('diagnosing', 'quote_review', 'cancelled') THEN NULL ELSE r.repair_notes END AS repair_notes, r.imei, r.delivery_address, r.created_at, r.updated_at, r.assigned_technician_id,
+                CASE WHEN r.status IN ('diagnosing', 'quote_review', 'cancelled') THEN NULL ELSE r.repair_notes END AS repair_notes,
+                CASE WHEN r.status IN ('diagnosing', 'quote_review', 'cancelled') THEN NULL ELSE r.customer_quote_amount END AS customer_quote_amount, r.imei, r.delivery_address, r.created_at, r.updated_at, r.assigned_technician_id,
                 t.full_name AS technician_name, d.status AS delivery_status,
                 d.courier_id AS assigned_courier_id, c.full_name AS assigned_courier_name
          FROM repair_requests r LEFT JOIN users t ON t.id = r.assigned_technician_id

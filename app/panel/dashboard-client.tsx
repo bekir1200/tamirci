@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import {
   RequestStatus, RepairRequest, Technician, SentOffer, RepairEvent, Screen, TechnicianJobStatus, CourierJobStatus, Delivery, Courier, DeviceCustody, statusClass, mapRequest, mapTechnician, mapTechnicianJobStatus, mapRepairEvent, describeRepairEvent, formatRepairEventTime, mapCustomerJobStatus, getDeviceCustody,
+  formatMoney,
 } from "./panel-data";
 
 export default function PanelDashboard({ user }: { user: CurrentUser }) {
@@ -273,7 +274,7 @@ export default function PanelDashboard({ user }: { user: CurrentUser }) {
     } catch { /* Keep the last successfully loaded activity list. */ }
   }
 
-  async function updateTechnicianStatus(nextStatus: TechnicianJobStatus, note?: string) {
+  async function updateTechnicianStatus(nextStatus: TechnicianJobStatus, note?: string, amount?: number) {
     if (!activeTechnicianJob || technicianPending) return;
     setTechnicianPending(true);
     const url = nextStatus === "accepted" || nextStatus === "declined"
@@ -281,12 +282,12 @@ export default function PanelDashboard({ user }: { user: CurrentUser }) {
       : `/api/requests/${activeTechnicianJob.dbId}/status`;
     const status = nextStatus === "accepted" ? "accepted" : nextStatus === "declined" ? "declined" : nextStatus === "diagnosing" ? "diagnosing" : nextStatus === "review" ? "quote_review" : nextStatus === "repairing" ? "in_repair" : nextStatus === "parts" ? "waiting_parts" : "ready_for_delivery";
     try {
-      const response = await fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status, ...(note ? { note } : {}) }) });
+      const response = await fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status, ...(note ? { note } : {}), ...(amount !== undefined ? { amount } : {}) }) });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "İş durumu kaydedilemedi.");
       setTechnicianJobStatus(nextStatus);
       const rawStatus = nextStatus === "accepted" ? "assigned" : nextStatus === "diagnosing" ? "diagnosing" : nextStatus === "review" ? "quote_review" : nextStatus === "repairing" ? "in_repair" : nextStatus === "parts" ? "waiting_parts" : nextStatus === "completed" ? "ready_for_delivery" : "reviewing";
-      setRequests((current) => current.map((request) => request.dbId === activeTechnicianJob.dbId ? { ...request, statusRaw: rawStatus, repairNotes: note || request.repairNotes, offerStatus: nextStatus === "accepted" ? "accepted" : nextStatus === "declined" ? "declined" : request.offerStatus } : request));
+      setRequests((current) => current.map((request) => request.dbId === activeTechnicianJob.dbId ? { ...request, statusRaw: rawStatus, repairNotes: note || request.repairNotes, technicianQuote: amount ?? request.technicianQuote, offerStatus: nextStatus === "accepted" ? "accepted" : nextStatus === "declined" ? "declined" : request.offerStatus } : request));
       void refreshRequestEvents(activeTechnicianJob.dbId);
       setNotice(nextStatus === "accepted" ? "İş sana atandı." : nextStatus === "declined" ? "Teklif reddedildi." : "İş durumu güncellendi.");
     } catch (error) {
@@ -397,6 +398,7 @@ export default function PanelDashboard({ user }: { user: CurrentUser }) {
           <div className="workspace-label">YÖNETİM</div>
           <nav className="main-nav" aria-label="Yönetim menüsü">
             {role === "Admin" && <Link className="nav-item" href="/admin/users"><ShieldCheck size={18} /><span>Kullanıcı ve roller</span></Link>}
+            {role === "Admin" && <Link className="nav-item" href="/panel/rapor"><Activity size={18} /><span>Kazanç raporu</span></Link>}
             {role === "Admin" && <Link className="nav-item" href="/panel/faturalar"><ReceiptText size={18} /><span>Fatura ve maliyetler</span></Link>}
             <Link className="nav-item" href="/panel/hesabim" onClick={() => setMobileNav(false)}><Settings2 size={18} /><span>Hesabım</span></Link>
           </nav>
@@ -487,6 +489,18 @@ export default function PanelDashboard({ user }: { user: CurrentUser }) {
             setNotice("İşlem onayınız kaydedildi.");
             } catch { setNotice("Onay kaydedilemedi. Tekrar deneyin."); }
             finally { setApprovalPending(false); }
+          }} onReject={async () => {
+            if (approvalPending) return;
+            setApprovalPending(true);
+            try {
+              const response = await fetch(`/api/requests/${customerRequest.dbId}/status`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "quote_review" }) });
+              const result = await response.json() as { error?: string };
+              if (!response.ok) { setNotice(result.error ?? "Ret kaydedilemedi."); return; }
+              setRequests((current) => current.map((request) => request.dbId === customerRequest.dbId ? { ...request, statusRaw: "quote_review", customerQuote: undefined, repairNotes: undefined } : request));
+              void refreshRequestEvents(customerRequest.dbId);
+              setNotice("Teklifi reddettin. Ekibimiz seninle ilgilenecek.");
+            } catch { setNotice("Ret kaydedilemedi. Tekrar deneyin."); }
+            finally { setApprovalPending(false); }
           }} /> : <section className="panel request-empty-state"><span className="empty-state-icon"><Smartphone size={23}/></span><span className="eyebrow">CİHAZ TAKİBİ</span><h1>Henüz açık talebin yok.</h1><p>Telefonun için yeni bir tamir talebi oluştur.</p><Link className="button button-primary" href="/talep"><Plus size={17}/> Tamir talebi oluştur</Link></section>}
         </div>
       </section>
@@ -518,7 +532,7 @@ function TechnicianDashboard({
   job?: RepairRequest;
   status: TechnicianJobStatus;
   eventHistory: RepairEvent[];
-  onStatusChange: (status: TechnicianJobStatus, note?: string) => void;
+  onStatusChange: (status: TechnicianJobStatus, note?: string, amount?: number) => void;
   onSaveNote: (note: string) => void;
   pending: boolean;
   available: boolean;
@@ -527,6 +541,9 @@ function TechnicianDashboard({
 }) {
   const [repairNote, setRepairNote] = useState(job?.repairNotes ?? "");
   useEffect(() => { setRepairNote(job?.repairNotes ?? ""); }, [job?.dbId, job?.repairNotes]);
+  const [price, setPrice] = useState("");
+  useEffect(() => { setPrice(job?.technicianQuote !== undefined ? String(job.technicianQuote) : ""); }, [job?.dbId, job?.technicianQuote]);
+  const quoteReady = repairNote.trim().length >= 3 && price.trim() !== "" && Number(price) >= 0;
   const statusLabels: Record<TechnicianJobStatus, string> = {
     offer: "Yeni teklif",
     accepted: "Kabul edildi",
@@ -578,7 +595,7 @@ function TechnicianDashboard({
         {awaitingDelivery && <div className="job-state-message"><Truck size={17}/><span>Kurye cihazı atölyeye teslim ettiğinde tamire başlayabilirsin.</span></div>}
         {job.description && <div className="job-description"><strong>Müşterinin notu</strong><p>{job.description}</p></div>}
         <details className="customer-event-history technician-event-history" open><summary>Talep geçmişi <span>{eventHistory.length}</span></summary><div className="customer-event-list">{eventHistory.length ? eventHistory.slice(0, 10).map((event) => <div key={event.id}><span className="history-icon"><Activity size={14}/></span><div className="repair-event-copy"><p>{describeRepairEvent(event)}</p><small>{event.reference} · {event.device} · {event.issue}</small></div><time>{formatRepairEventTime(event.createdAt)}</time></div>) : <p className="repair-event-empty">Bu işte henüz hareket kaydı yok.</p>}</div></details>
-        {status === "diagnosing" || status === "repairing" ? <div className="technician-tools"><label>Teşhis ve yapılacak işlem<textarea value={repairNote} onChange={(event) => setRepairNote(event.target.value)} maxLength={1000} placeholder="Teşhis bulgularını ve yapılacak işlemi yaz" /></label><div><button className="button button-secondary" disabled={pending || repairNote.trim().length < 3} onClick={() => onSaveNote(repairNote.trim())}>Notu kaydet</button>{status === "diagnosing" && <button className="button button-primary" disabled={pending || repairNote.trim().length < 3} onClick={() => onStatusChange("review", repairNote.trim())}>Teklifi görevliye gönder</button>}{status === "repairing" && <><button className="button button-secondary" disabled={pending || repairNote.trim().length < 3} onClick={() => onStatusChange("review", repairNote.trim())}>Ek iş teklifi gönder</button><button className="button button-secondary" disabled={pending} onClick={() => onStatusChange("parts")}>Parça bekliyor</button></>}</div></div> : null}
+        {status === "diagnosing" || status === "repairing" ? <div className="technician-tools"><label>Teşhis ve yapılacak işlem<textarea value={repairNote} onChange={(event) => setRepairNote(event.target.value)} maxLength={1000} placeholder="Teşhis bulgularını ve yapılacak işlemi yaz" /></label><label>Toplam ücretin (₺)<input className="price-input" type="number" inputMode="decimal" min="0" step="0.01" value={price} onChange={(event) => setPrice(event.target.value)} placeholder="Parça ve işçilik dahil" /></label><div><button className="button button-secondary" disabled={pending || repairNote.trim().length < 3} onClick={() => onSaveNote(repairNote.trim())}>Notu kaydet</button>{status === "diagnosing" && <button className="button button-primary" disabled={pending || !quoteReady} onClick={() => onStatusChange("review", repairNote.trim(), Number(price))}>Teklifi görevliye gönder</button>}{status === "repairing" && <><button className="button button-secondary" disabled={pending || !quoteReady} onClick={() => onStatusChange("review", repairNote.trim(), Number(price))}>Ek iş teklifi gönder</button><button className="button button-secondary" disabled={pending} onClick={() => onStatusChange("parts")}>Parça bekliyor</button></>}</div></div> : null}
         {status === "review" ? <div className="job-state-message"><Clock3 size={17} /><span>Teklifin görevli onayında. Onaylanınca müşteriye iletilecek.</span></div> : status === "approval" || status === "parts" ? <div className="job-state-message"><Clock3 size={17} /><span>{status === "approval" ? "Yapılacak işlem için müşteri onayı bekleniyor." : "Gerekli yedek parça bekleniyor. Müşteri durumu takip ekranında görebilir."}</span></div> : null}
         {status === "offer_closed" ? <div className="job-state-message"><X size={17} /><span>Bu teklif kapatıldı.</span></div> : status === "cancelled" ? <div className="job-state-message"><X size={17} /><span>Bu talep iptal edildi.</span></div> : status === "declined" ? <div className="job-state-message"><X size={17} /><span>Bu teklifi reddettin.</span></div> : status === "completed" ? <div className="job-state-message job-success"><CheckCircle2 size={18} /><span>Tamir tamamlandı olarak işaretlendi.</span></div> : <div className="job-actions"><span>{status === "offer" ? "Teklifi kabul ettiğinde işin sana atanır." : status === "accepted" ? "İş sende. Teşhise başlayabilirsin." : status === "diagnosing" ? "Teşhisi yazıp teklifi görevliye gönder." : status === "review" ? "Teklif görevlinin onayında." : status === "approved" ? "Müşteri onayladı. Cihaz dükkâna gelince tamire başlayabilirsin." :"İş bittiğinde durumu görevli ve müşteriyle paylaşılır."}</span><div>{status === "offer" && <button className="button button-danger-outline" disabled={pending} onClick={() => onStatusChange("declined")}>Reddet</button>}{action && <button className="button button-primary" disabled={pending || awaitingDelivery} onClick={() => onStatusChange(action.next)}>{action.label}<ArrowRight size={15} /></button>}</div></div>}
       </section>
@@ -606,7 +623,7 @@ function CourierDashboard({ deliveries, selectedId, onSelect, loading, error, pe
   </>;
 }
 
-function CustomerTracking({ request, status, courierStatus, eventHistory, pending, onApprove }: { request: RepairRequest; status: TechnicianJobStatus; courierStatus?: CourierJobStatus; eventHistory: RepairEvent[]; pending: boolean; onApprove: () => void }) {
+function CustomerTracking({ request, status, courierStatus, eventHistory, pending, onApprove, onReject }: { request: RepairRequest; status: TechnicianJobStatus; courierStatus?: CourierJobStatus; eventHistory: RepairEvent[]; pending: boolean; onApprove: () => void; onReject: () => void }) {
   const statusLabels: Record<TechnicianJobStatus, string> = { offer: "Usta eşleşmesi bekleniyor", accepted: "Usta işi kabul etti", diagnosing: "Usta teşhis yapıyor", review: "Teklif görevlinin onayında", approved: "Onayınız alındı, kurye bekleniyor",repairing: "Tamir devam ediyor", approval: "Ek işlem için onayınız bekleniyor", parts: "Yedek parça bekleniyor", completed: "Tamir tamamlandı", declined: "Yeni usta aranıyor", cancelled: "Talep iptal edildi", offer_closed: "Teklif kapatıldı" };
   const active = courierStatus === "delivered" ? 4 : courierStatus === "returning" || status === "completed" ? 3 : courierStatus === "at_shop" || courierStatus === "picked_up" || status === "repairing" || status === "approval" || status === "parts" ? 2 : courierStatus === "accepted" || ["accepted", "diagnosing", "review", "approved"].includes(status) ? 1 : 0;
   const repairStep = status === "approval" ? "Onayınız bekleniyor" : status === "parts" ? "Parça bekleniyor" : status === "completed" ? "Tamir tamamlandı" : courierStatus === "picked_up" ? "Cihaz servise gidiyor" : courierStatus === "at_shop" ? "Cihaz ustada" : "Tamir sürüyor";
@@ -619,7 +636,7 @@ function CustomerTracking({ request, status, courierStatus, eventHistory, pendin
     <section className="panel customer-track-panel"><div className="customer-track-head"><div className="device-icon"><Smartphone size={24}/></div><div><span>{request.id} · {request.device} · {request.issue}</span><h2>{currentStatus}</h2><small>Son güncelleme: {request.created}</small>{request.imei && <small>IMEI: {request.imei}</small>}</div></div>
       <div className={`customer-custody custody-${custody.kind}`}><span className="custody-icon"><CustodyIcon size={19}/></span><span><small>Cihaz şu anda</small><strong>{custody.holder}</strong><span>{custody.detail}</span></span></div>
       <div className="customer-timeline">{steps.map((label, index) => <div key={label} className={`customer-timeline-step ${index < active ? "is-done" : index === active ? "is-current" : ""}`}><span>{index < active ? <Check size={14}/> : index + 1}</span><div><strong>{label}</strong><small>{index === 0 ? "Talep oluşturuldu" : index < active ? "Tamamlandı" : index === active ? "Şu an" : "Sıradaki adım"}</small></div></div>)}</div>
-      {status === "approval" && <div className="customer-approval"><strong>Ek işlem onayı gerekiyor</strong><p>Devam etmeden önce ustanın ilettiği işlem açıklamasını incele.</p><p>{request.repairNotes || "İşlem açıklaması bulunamadı. Destek ekibiyle görüş."}</p><button className="button button-primary" disabled={!request.repairNotes || pending} aria-busy={pending} onClick={onApprove}>{pending ? "Kaydediliyor…" : "İşlemi onayla"}</button></div>}
+      {status === "approval" && <div className="customer-approval"><strong>Fiyat teklifin hazır</strong><p>Devam etmeden önce ustanın ilettiği işlem açıklamasını incele.</p><p>{request.repairNotes || "İşlem açıklaması bulunamadı. Destek ekibiyle görüş."}</p>{request.customerQuote !== undefined && <p className="quote-price">Toplam ücret: <b>{formatMoney(request.customerQuote)}</b></p>}<button className="button button-primary" disabled={!request.repairNotes || pending} aria-busy={pending} onClick={onApprove}>{pending ? "Kaydediliyor…" : "Teklifi onayla"}</button><button className="button button-danger-outline" disabled={pending} onClick={() => { if (window.confirm("Teklifi reddetmek istediğine emin misin?")) onReject(); }}>Reddet</button></div>}{status !== "approval" && request.customerQuote !== undefined && <div className="customer-approval"><p className="quote-price">Onaylanan ücret: <b>{formatMoney(request.customerQuote)}</b></p></div>}
       <details className="customer-event-history"><summary>Talep geçmişi <span>{eventHistory.length}</span></summary><div className="customer-event-list">{eventHistory.length ? eventHistory.slice(0, 10).map((event) => <div key={event.id}><span className="history-icon"><Activity size={14}/></span><div className="repair-event-copy"><p>{describeRepairEvent(event)}</p><small>{event.reference} · {event.device} · {event.issue}</small></div><time>{formatRepairEventTime(event.createdAt)}</time></div>) : <p className="repair-event-empty">Talebinizde henüz kayıtlı bir hareket yok.</p>}</div></details>
       <div className="customer-track-footer"><ShieldCheck size={18}/><span>Durum değiştikçe bu ekranda güncellenir.</span></div>
     </section>
@@ -629,16 +646,18 @@ function CustomerTracking({ request, status, courierStatus, eventHistory, pendin
 
 function QuoteReviewPanel({ request, onDone }: { request: RepairRequest; onDone: (message: string) => void }) {
   const [note, setNote] = useState(request.repairNotes ?? "");
+  const [price, setPrice] = useState(request.customerQuote !== undefined ? String(request.customerQuote) : "");
+  const priceReady = price.trim() !== "" && Number(price) >= 0;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  async function send(status: "waiting_customer" | "diagnosing") {
+  async function send(status: "waiting_customer" | "diagnosing" | "in_repair" | "cancelled") {
     if (pending) return;
     setPending(true); setError("");
     try {
-      const response = await fetch(`/api/requests/${request.dbId}/status`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status, note: note.trim() }) });
+      const response = await fetch(`/api/requests/${request.dbId}/status`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status, note: status === "in_repair" || status === "cancelled" ? undefined : note.trim(), amount: status === "waiting_customer" ? Number(price) : undefined }) });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Teklif işlemi kaydedilemedi.");
-      onDone(status === "waiting_customer" ? "Teklif müşteriye gönderildi." : "Teklif ustaya geri gönderildi.");
+      onDone(status === "waiting_customer" ? "Teklif müşteriye gönderildi." : status === "diagnosing" ? "Teklif ustaya geri gönderildi." : status === "in_repair" ? "Tamire ek iş olmadan devam ediliyor." : "Talep iptal edildi.");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Teklif işlemi kaydedilemedi.");
     } finally {
@@ -648,11 +667,16 @@ function QuoteReviewPanel({ request, onDone }: { request: RepairRequest; onDone:
   return (
     <section className="panel delivery-assignment quote-review">
       <h3>Usta teklifi</h3>
-      <p>Teklifi kontrol et, gerekirse düzenle ve müşteriye gönder.</p>
+      {request.quoteRejected && <p className="quote-rejected" role="status">Müşteri bu teklifi reddetti. Yeni fiyat gönderebilir, ustaya geri gönderebilir ya da talebi iptal edebilirsin.</p>}
+      <p>Teklifi kontrol et, müşteri fiyatını yaz ve gönder.</p>
+      <p>Ustanın ücreti: <strong>{request.technicianQuote !== undefined ? formatMoney(request.technicianQuote) : "Belirtilmemiş"}</strong></p>
       <textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} rows={4} aria-label="Usta teklifi" />
+      <label>Müşteriye sunulacak fiyat (₺)<input className="price-input" type="number" inputMode="decimal" min="0" step="0.01" value={price} onChange={(event) => setPrice(event.target.value)} /></label>
       <div className="quote-review-actions">
         <button className="button button-secondary" disabled={pending || note.trim().length < 3} onClick={() => void send("diagnosing")}>Ustaya geri gönder</button>
-        <button className="button button-primary" disabled={pending || note.trim().length < 3} aria-busy={pending} onClick={() => void send("waiting_customer")}>{pending ? "Gönderiliyor…" : "Müşteriye gönder"}</button>
+        <button className="button button-primary" disabled={pending || note.trim().length < 3 || !priceReady} aria-busy={pending} onClick={() => void send("waiting_customer")}>{pending ? "Gönderiliyor…" : "Müşteriye gönder"}</button>
+        {request.quoteRejected && <button className="button button-secondary" disabled={pending} onClick={() => void send("in_repair")}>Ek iş olmadan devam et</button>}
+        {request.quoteRejected && <button className="button button-danger-outline" disabled={pending} onClick={() => { if (window.confirm("Talep iptal edilsin mi? Bu geri alınamaz.")) void send("cancelled"); }}>Talebi iptal et</button>}
       </div>
       {error && <p role="alert">{error}</p>}
     </section>

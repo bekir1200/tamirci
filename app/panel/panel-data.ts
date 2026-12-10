@@ -8,6 +8,7 @@ export type RepairRequest = {
   assignedTechnician?: string; deliveryStatus?: CourierJobStatus; assignedCourierName?: string;
   warrantyStatus?: string; warrantyExpiresOn?: string; warrantyCheckedAt?: string;
   deliveryAddress?: string;
+  technicianQuote?: number; customerQuote?: number; quoteRejected?: boolean;
 };
 export type Technician = {
   id: string; name: string; initials: string; shop: string; district: string; distance: string;
@@ -49,6 +50,9 @@ export function mapRequest(row: Record<string, unknown>): RepairRequest {
     offerStatus: row.offer_status ? String(row.offer_status) : undefined,
     description: String(row.description ?? ""), repairNotes: row.repair_notes ? String(row.repair_notes) : undefined, city: String(row.city ?? ""), imei: row.imei ? String(row.imei) : undefined,
     deliveryAddress: row.delivery_address ? String(row.delivery_address) : undefined,
+    technicianQuote: row.technician_quote_amount != null ? Number(row.technician_quote_amount) : undefined,
+    customerQuote: row.customer_quote_amount != null ? Number(row.customer_quote_amount) : undefined,
+    quoteRejected: Boolean(row.quote_rejected_at),
     warrantyStatus: row.warranty_status ? String(row.warranty_status) : undefined, warrantyExpiresOn: row.warranty_expires_on ? String(row.warranty_expires_on) : undefined, warrantyCheckedAt: row.warranty_checked_at ? String(row.warranty_checked_at) : undefined,
     assignedTechnician: row.technician_name ? String(row.technician_name) : undefined,
     deliveryStatus: row.delivery_status ? String(row.delivery_status) as CourierJobStatus : undefined,
@@ -101,6 +105,7 @@ export function describeRepairEvent(event: RepairEvent) {
   if (event.eventType === "offer_sent") return `${actor}, ${event.technicianName ?? "bir ustaya"} için teklif gönderdi`;
   if (event.eventType === "offer_accepted") return `${actor} teklifi kabul etti`;
   if (event.eventType === "offer_declined") return `${actor} teklifi reddetti`;
+  if (event.eventType === "quote_rejected") return `${actor} fiyat teklifini reddetti`;
   if (event.eventType === "offer_cancelled") return `${event.technicianName ?? "Usta"} için bekleyen teklif kapatıldı`;
   if (event.eventType === "warranty_checked") return `${actor} garanti sonucunu kaydetti`;
   if (event.eventType === "repair_note_updated") return `${actor} işlem notunu güncelledi`;
@@ -114,6 +119,10 @@ export function describeRepairEvent(event: RepairEvent) {
     return `${actor} durumu “${statusLabels[event.toStatus ?? ""] ?? event.toStatus ?? "güncel"}” yaptı`;
   }
   return `${actor} talep üzerinde işlem yaptı`;
+}
+
+export function formatMoney(value: number) {
+  return `${value.toLocaleString("tr-TR", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ₺`;
 }
 
 export function formatRepairEventTime(value: string) {
