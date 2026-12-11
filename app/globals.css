@@ -1683,6 +1683,8 @@ h2 { font-size: 18px; }
 .phone-combobox-menu li.is-active { background: var(--color-brand-soft); }
 .phone-combobox-menu li[aria-selected="true"] { color: var(--color-brand-dark); font-weight: 700; }
 .phone-combobox-empty { margin: 0; padding: var(--space-3); color: var(--color-muted); font-size: 14px; font-weight: 400; line-height: 1.5; }
+.phone-combobox-loading { display: flex; align-items: center; gap: var(--space-2); }
+.phone-combobox-loading .request-spinner { border-color: var(--color-line); border-top-color: var(--color-brand-dark); }
 .request-select-wrap { position: relative; display: block !important; }
 .request-select-wrap select { appearance: none; padding-right: var(--space-8); cursor: pointer; }
 .request-select-chevron { position: absolute; top: 50%; right: 18px; width: 9px; height: 9px; border-right: 2px solid var(--color-muted); border-bottom: 2px solid var(--color-muted); transform: translateY(-70%) rotate(45deg); pointer-events: none; }

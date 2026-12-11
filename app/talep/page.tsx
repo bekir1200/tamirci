@@ -46,6 +46,7 @@ export default function RepairRequestPage() {
   const [brand, setBrand] = useState("");
   const [model, setModel] = useState("");
   const [catalogModels, setCatalogModels] = useState<string[]>([]);
+  const [searchingModels, setSearchingModels] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   // Giriş yönlendirmesinden sonra yarım kalan formu geri yükle.
@@ -65,7 +66,9 @@ export default function RepairRequestPage() {
 
   useEffect(() => {
     setCatalogModels([]);
-    if (brand.trim().length < 2 || model.trim().length < 2) return;
+    const searchable = brand.trim().length >= 2 && model.trim().length >= 2;
+    setSearchingModels(searchable);
+    if (!searchable) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
@@ -75,6 +78,7 @@ export default function RepairRequestPage() {
         const data = await response.json() as { models?: string[] };
         setCatalogModels(Array.isArray(data.models) ? data.models : []);
       } catch { /* Local suggestions and manual entry remain available. */ }
+      finally { if (!controller.signal.aborted) setSearchingModels(false); }
     }, 400);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [brand, model]);
@@ -156,7 +160,7 @@ export default function RepairRequestPage() {
                 <div className="request-section-title"><span>01</span><div><h2>Cihaz bilgileri</h2><p>Ustanın doğru hazırlık yapmasına yardımcı olur.</p></div></div>
                 <div className="request-form-grid">
                   <PhoneCombobox label="Marka" name="brand" value={brand} onChange={(value) => { setBrand(value); setModel(""); }} options={Object.keys(phoneModels).map((item) => item.replaceAll("_", " "))} placeholder="Marka seç veya yaz" maxLength={50} />
-                  <PhoneCombobox label="Model" name="model" value={model} onChange={setModel} options={[...new Set([...(phoneModels[brand.replaceAll(" ", "_")] ?? []), ...catalogModels])]} placeholder="Modelini yaz" maxLength={60} typeToOpen />
+                  <PhoneCombobox label="Model" name="model" value={model} onChange={setModel} options={[...new Set([...(phoneModels[brand.replaceAll(" ", "_")] ?? []), ...catalogModels])]} placeholder="Modelini yaz" maxLength={60} typeToOpen loading={searchingModels} />
                   <label className="request-field request-field-full"><span>IMEI numarası <small>İsteğe bağlı</small></span><input name="imei" type="text" inputMode="numeric" pattern="[0-9]{15}" maxLength={15} placeholder="15 haneli IMEI numarası" title="IMEI 15 rakamdan oluşmalı." /><small>Telefonunda *#06# tuşlayarak IMEI numaranı görebilirsin.</small></label>
                   <label className="request-field request-field-full"><span>Arıza türü</span><span className="request-select-wrap"><select name="issue" defaultValue="" required><option value="" disabled>Arıza seç</option>{issues.map((issue) => <option key={issue}>{issue}</option>)}</select><span aria-hidden="true" className="request-select-chevron" /></span></label>
                   <label className="request-field request-field-full"><span>Arızayı kısaca anlat <small>İsteğe bağlı</small></span><textarea name="description" placeholder="Ne zaman başladı, neler denedin?" rows={3} maxLength={500} /></label>

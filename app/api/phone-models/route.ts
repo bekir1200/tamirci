@@ -42,15 +42,21 @@ export async function GET(request: NextRequest) {
     const normalizedBrand = brand.toLocaleLowerCase("en-US");
     const needle = search.toLocaleLowerCase("en-US");
     const slugBrand = normalizedBrand.replace(/[^a-z0-9]+/g, "-");
+    // Samsung model koduyla arama: "A115F" veya "SM-A115F".
+    const code = /^(?:sm-?)?[a-z]\d{3}[a-z0-9]*$/.test(needle) ? needle.replace(/^sm-?/, "") : "";
     // Aynı modelin çok sayıda varyantı tek öneriye iner.
     const unique = new Map<string, IndexEntry>();
     for (const item of indexCache.entries) {
       if (!item || typeof item !== "object") continue;
       const entry = item as Record<string, unknown>;
       if (typeof entry.slug !== "string" || !/^[a-z0-9-]{1,180}$/.test(entry.slug) || typeof entry.name !== "string") continue;
-      const name = modelName(entry.name, normalizedBrand);
+      let name = modelName(entry.name, normalizedBrand);
+      const sm = entry.name.match(/\bSM-[A-Z0-9]+/i)?.[0].toUpperCase();
+      if (code && sm?.slice(3).toLocaleLowerCase("en-US").startsWith(code)) {
+        // Kod öneride görünsün ki müşteri doğru telefonu seçtiğini anlasın: "Galaxy A11 (SM-A115F)".
+        name = `${name.replace(/\s*\bSM-\S+/i, "").replace(/\s+20\d\d\b.*$/, "").trim()} (${sm})`;
+      } else if (!`${normalizedBrand} ${name.toLocaleLowerCase("en-US")}`.includes(needle)) continue;
       const key = name.toLocaleLowerCase("en-US");
-      if (!`${normalizedBrand} ${key}`.includes(needle)) continue;
       if (!unique.has(key) || entry.slug.startsWith(`${slugBrand}-`)) unique.set(key, { slug: entry.slug, name });
     }
     const matches = [...unique.values()].sort((a, b) => Number(b.slug.startsWith(`${slugBrand}-`)) - Number(a.slug.startsWith(`${slugBrand}-`)) || a.name.length - b.name.length);
