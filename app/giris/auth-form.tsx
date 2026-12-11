@@ -11,6 +11,7 @@ const messages: Record<string, string> = {
   CredentialsSignin: "E-posta veya parola hatalı.",
   OAuthAccountNotLinked: "Bu yöntemle giriş yapılamadı. E-posta ve parolanla giriş yap veya hesap oluştur.",
   RateLimited: "Çok fazla deneme yapıldı. Lütfen 15 dakika sonra tekrar dene.",
+  WrongHost: "Bu hesap bu adresten giriş yapamaz. Hesabının kendi giriş adresini kullan.",
   EmailNotVerified: "Hesabını henüz doğrulamadın. E-postana gelen bağlantıyı aç; bağlantı yoksa parolanı sıfırlayarak doğrulayabilirsin.",
   VerificationFailed: "Doğrulama bağlantısı geçersiz veya süresi dolmuş. Parolanı sıfırlayarak yeni bağlantı alabilirsin.",
   MissingCSRF: "Giriş güvenlik doğrulaması yenilenemedi. Sayfayı yenileyip tekrar dene.",

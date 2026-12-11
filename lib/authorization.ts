@@ -1,5 +1,7 @@
 import "server-only";
+import { headers } from "next/headers";
 import { auth } from "@/auth";
+import { roleAllowedOnHost } from "@/lib/host-access";
 import { credentialStamp } from "@/lib/credentials";
 import { query } from "@/lib/db";
 import type { AppRole } from "@/types/next-auth";
@@ -38,6 +40,8 @@ export async function getCurrentUser(allowedRoles?: AppRole[]): Promise<CurrentU
   const row = result.rows[0];
   if (!row || !row.is_active) throw new AuthenticationRequiredError();
   if (session.user.stamp !== credentialStamp(row.password_hash)) throw new AuthenticationRequiredError();
+  // Rolün çalışmadığı adreste oturum yokmuş gibi davranılır (çerez adrese özeldir).
+  if (!roleAllowedOnHost(row.role, (await headers()).get("host"))) throw new AuthenticationRequiredError();
   if (allowedRoles && !allowedRoles.includes(row.role)) throw new PermissionDeniedError();
 
   return { id: row.id, name: row.full_name, email: row.email, role: row.role, available: row.available };

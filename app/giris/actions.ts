@@ -32,6 +32,7 @@ export async function signInWithCredentials(input: {
   } catch (error) {
     // Sınır aşıldıysa parolayı explainFailure ile yeniden denetlemeden dön.
     if (error instanceof CredentialsSignin && error.code === "RateLimited") return { ok: false, error: "RateLimited" };
+    if (error instanceof CredentialsSignin && error.code === "WrongHost") return { ok: false, error: "WrongHost" };
     if (error instanceof AuthError) return { ok: false, error: await explainFailure(email, input.password, error.type) };
     throw error;
   }

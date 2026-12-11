@@ -5,10 +5,15 @@ import Credentials from "next-auth/providers/credentials";
 import { credentialStamp, findOrCreateOAuthAccount, verifyLocalAccount } from "@/lib/credentials";
 import { recordDailyMetric } from "@/lib/analytics";
 import { getSettings } from "@/lib/settings";
+import { roleAllowedOnHost } from "@/lib/host-access";
 import { clearRateLimit, clientIp, consumeRateLimit } from "@/lib/rate-limit";
 
 class RateLimitedSignin extends CredentialsSignin {
   code = "RateLimited";
+}
+
+class WrongHostSignin extends CredentialsSignin {
+  code = "WrongHost";
 }
 
 // Google ve Microsoft anahtarları admin panelinden değişebildiği için her istekte okunur.
@@ -46,6 +51,8 @@ const credentialsProvider = Credentials({
       if (!account) return null;
       await clearRateLimit(pairKey);
       await clearRateLimit(accountKey);
+      // Admin ve usta hesapları yalnızca kendi alt alanlarından giriş yapabilir.
+      if (!roleAllowedOnHost(account.role, request.headers.get("host"))) throw new WrongHostSignin();
       return { id: account.id, name: account.name, email: account.email, role: account.role, stamp: credentialStamp(account.passwordHash) };
     },
 });
