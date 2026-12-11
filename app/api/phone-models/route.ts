@@ -7,6 +7,18 @@ const base = "https://gettechapi.github.io/TechAPI/v1/smartphones";
 type IndexEntry = { slug: string; name: string };
 let indexCache: { entries: unknown[]; expiresAt: number } | undefined;
 
+// Katalog adlarında donanım kodu, ağ ve hafıza bilgisi var: "Apple iPhone 16 5G A3286 … 128GB (Apple iPhone 17,3)".
+// Temizlenmezse "iPhone 17" araması koddan eşleşip iPhone 16 getirir.
+function modelName(raw: string, brand: string) {
+  const name = raw
+    .replace(/\s*\([^)]*\)/g, "")
+    .replace(/\s+(?:[345]G|TD-LTE|LTE|Dual|Global|UW|1st gen|A\d{4}|\d+\s?[GT]B)\b.*$/i, "")
+    .trim();
+  const short = name.toLocaleLowerCase("en-US").startsWith(`${brand} `) ? name.slice(brand.length + 1) : name;
+  // Samsung'da başa model kodu gelebiliyor: "SM-S931B Galaxy S25".
+  return short.replace(/^SM-\S+\s+(?=Galaxy)/i, "");
+}
+
 export async function GET(request: NextRequest) {
   const brand = (request.nextUrl.searchParams.get("brand") ?? "").trim();
   const search = (request.nextUrl.searchParams.get("q") ?? "").trim();
@@ -30,20 +42,26 @@ export async function GET(request: NextRequest) {
     const normalizedBrand = brand.toLocaleLowerCase("en-US");
     const needle = search.toLocaleLowerCase("en-US");
     const slugBrand = normalizedBrand.replace(/[^a-z0-9]+/g, "-");
-    const matches = indexCache.entries.filter((item): item is IndexEntry => {
-      if (!item || typeof item !== "object") return false;
+    // Aynı modelin çok sayıda varyantı tek öneriye iner.
+    const unique = new Map<string, IndexEntry>();
+    for (const item of indexCache.entries) {
+      if (!item || typeof item !== "object") continue;
       const entry = item as Record<string, unknown>;
-      return typeof entry.slug === "string" && /^[a-z0-9-]{1,180}$/.test(entry.slug) && typeof entry.name === "string" && entry.name.toLocaleLowerCase("en-US").includes(needle);
-    });
-    matches.sort ( (a, b) => Number(b.slug.startsWith(`${slugBrand}-`)) - Number(a.slug.startsWith(`${slugBrand}-`)) );
+      if (typeof entry.slug !== "string" || !/^[a-z0-9-]{1,180}$/.test(entry.slug) || typeof entry.name !== "string") continue;
+      const name = modelName(entry.name, normalizedBrand);
+      const key = name.toLocaleLowerCase("en-US");
+      if (!`${normalizedBrand} ${key}`.includes(needle)) continue;
+      if (!unique.has(key) || entry.slug.startsWith(`${slugBrand}-`)) unique.set(key, { slug: entry.slug, name });
+    }
+    const matches = [...unique.values()].sort((a, b) => Number(b.slug.startsWith(`${slugBrand}-`)) - Number(a.slug.startsWith(`${slugBrand}-`)) || a.name.length - b.name.length);
     const entries = await Promise.all(matches.slice(0, 20).map(async (entry) => {
       try {
         const detail = await fetch(`${base}/${entry.slug}/index.json`, { next: { revalidate: 86400 } });
         if (!detail.ok) return null;
         const value: unknown = await detail.json();
         if (!value || typeof value !== "object") return null;
-        const item = value as { name?: unknown; brand?: { name?: unknown } };
-        return typeof item.name === "string" && typeof item.brand?.name === "string" && item.brand.name.toLocaleLowerCase("en-US") === normalizedBrand ? item.name : null;
+        const item = value as { brand?: { name?: unknown } };
+        return typeof item.brand?.name === "string" && item.brand.name.toLocaleLowerCase("en-US") === normalizedBrand ? entry.name : null;
       } catch { return null; }
     }));
     return NextResponse.json({ models: [...new Set(entries.filter((entry): entry is string => Boolean(entry)))].slice(0, 15) });
