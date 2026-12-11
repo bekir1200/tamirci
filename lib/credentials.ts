@@ -83,16 +83,44 @@ export async function registerLocalAccount(input: { name: string; email: string;
   }
 }
 
-export type LocalLoginStatus = { status: "ok"; account: LocalAccount } | { status: "unverified" } | { status: "invalid" };
+// Usta başvurusu: hesabı pasif açar (role technician), admin onaylayana kadar giriş yapılamaz.
+export async function registerTechnicianApplication(input: {
+  name: string; email: string; password: string; verified: boolean;
+  shopName: string; shopPhone: string; city: string; district: string;
+}) {
+  const email = normalizeEmail(input.email);
+  const passwordHash = await hashPassword(input.password);
+  try {
+    const result = await query<AccountRow>(
+      `INSERT INTO users (id, full_name, email, password_hash, role, is_active, technician_application, shop_name, shop_phone, city, district, email_verified_at)
+       VALUES ($1, $2, $3, $4, 'technician', false, 'pending', $5, $6, $7, $8, CASE WHEN $9::boolean THEN now() ELSE NULL END)
+       RETURNING id, full_name, email, password_hash, role, is_active, created_at`,
+      [randomUUID(), input.name.trim(), email, passwordHash, input.shopName.trim(), input.shopPhone.trim(), input.city.trim(), input.district.trim(), input.verified],
+    );
+    const account = mapAccount(result.rows[0]);
+    if (!account) throw new Error("Registered account is missing its password hash");
+    return { ok: true as const, account };
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
+      return { ok: false as const, reason: "exists" as const };
+    }
+    throw error;
+  }
+}
+
+export type LocalLoginStatus = { status: "ok"; account: LocalAccount } | { status: "unverified" } | { status: "pending" } | { status: "invalid" };
 
 export async function checkLocalLogin(email: string, password: string): Promise<LocalLoginStatus> {
-  const result = await query<AccountRow & { email_verified_at: Date | null }>(
-    `SELECT id, full_name, email, password_hash, role, is_active, created_at, email_verified_at
+  const result = await query<AccountRow & { email_verified_at: Date | null; technician_application: string | null }>(
+    `SELECT id, full_name, email, password_hash, role, is_active, created_at, email_verified_at, technician_application
      FROM users WHERE lower(email) = $1 LIMIT 1`,
     [normalizeEmail(email)],
   );
   const row = result.rows[0];
-  if (!row || !row.is_active || !row.password_hash || !(await verifyPassword(password, row.password_hash))) return { status: "invalid" };
+  if (!row || !row.password_hash || !(await verifyPassword(password, row.password_hash))) return { status: "invalid" };
+  // Parolası doğru ama başvurusu onay bekleyen usta: ayrı mesaj gösterilir.
+  if (!row.is_active && row.technician_application === "pending") return { status: "pending" };
+  if (!row.is_active) return { status: "invalid" };
   if (!row.email_verified_at) return { status: "unverified" };
   const account = mapAccount(row);
   return account ? { status: "ok", account } : { status: "invalid" };

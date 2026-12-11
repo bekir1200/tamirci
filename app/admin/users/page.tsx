@@ -20,7 +20,7 @@ export default async function AdminUsersPage() {
 
   const [result, dailyMetrics] = await Promise.all([
     query(
-      `SELECT id, full_name, email, role, shop_name, shop_address, shop_phone, city, district, specialties, available, is_active, created_at
+      `SELECT id, full_name, email, role, shop_name, shop_address, shop_phone, city, district, specialties, available, is_active, technician_application, created_at
        FROM users ORDER BY created_at DESC LIMIT 500`,
     ),
     query<{ metric_date: string; visits: string; sign_ins: string }>(
@@ -58,7 +58,7 @@ export default async function AdminUsersPage() {
           id: String(row.id), name: String(row.full_name), email: String(row.email), role: String(row.role),
           shopName: row.shop_name ? String(row.shop_name) : "", shopAddress: row.shop_address ? String(row.shop_address) : "", shopPhone: row.shop_phone ? String(row.shop_phone) : "", city: row.city ? String(row.city) : "",
           district: row.district ? String(row.district) : "", specialties: Array.isArray(row.specialties) ? row.specialties.map(String) : [],
-          available: Boolean(row.available), isActive: Boolean(row.is_active),
+          available: Boolean(row.available), isActive: Boolean(row.is_active), pending: row.technician_application === "pending",
         }))} adminId={admin.id}/>
         </div>
       </section>

@@ -1,3 +1,5 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
@@ -37,6 +39,11 @@ function MicrosoftMark() {
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string; mod?: string; next?: string; verified?: string }> }) {
   const { error, mod, next, verified } = await searchParams;
+  // Usta alt alanında giriş ve başvuru usta sayfasındadır.
+  const technicianHost = (process.env.TECHNICIAN_HOST ?? "").trim().toLowerCase();
+  if (technicianHost && (await headers()).get("host")?.toLowerCase().replace(/:\d+$/, "") === technicianHost) {
+    redirect(`/usta?mod=giris${next?.startsWith("/") && !next.startsWith("//") ? `&next=${encodeURIComponent(next)}` : ""}`);
+  }
   const verifiedNotice = verified === "1" ? "E-posta adresin doğrulandı. Şimdi giriş yapabilirsin." : undefined;
   const mode = mod === "kayit" ? "register" : "login";
   const redirectTo = next?.startsWith("/") && !next.startsWith("//") ? next : "/panel";

@@ -46,6 +46,7 @@ export default async function LandingPage() {
           <a href="#nasil-calisir">Nasıl çalışır?</a>
           <a href="#hizmetler">Hizmetler</a>
           <a href="#guven">Güvenli tamir</a>
+          <Link href="/usta">Usta musun?</Link>
         </nav>
         <Link className="landing-login" href="/giris">Giriş yap <ArrowRight size={16} /></Link>
       </header>

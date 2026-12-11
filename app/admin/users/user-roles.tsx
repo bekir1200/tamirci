@@ -5,7 +5,7 @@ import { Copy, KeyRound, LoaderCircle, Lock, Save, Search, Shield, Trash2, Unloc
 
 type UserRow = {
   id: string; name: string; email: string; role: string; shopName: string; city: string;
-  district: string; shopAddress: string; shopPhone: string; specialties: string[]; available: boolean; isActive: boolean;
+  district: string; shopAddress: string; shopPhone: string; specialties: string[]; available: boolean; isActive: boolean; pending: boolean;
 };
 
 const roles = [
@@ -43,8 +43,8 @@ export default function UserRoles({ initialUsers, adminId }: { initialUsers: Use
     if (user.isActive && !window.confirm(`${user.name} hesabı kapatılsın mı? Giriş yapamayacak.`)) return;
     void run(user.id, async () => {
       await send(`/api/admin/users/${user.id}`, "PATCH", { isActive: !user.isActive });
-      update(user.id, { isActive: !user.isActive });
-      setNotice(`${user.name} hesabı ${user.isActive ? "kapatıldı" : "açıldı"}.`);
+      update(user.id, { isActive: !user.isActive, pending: false });
+      setNotice(user.pending ? `${user.name} onaylandı, artık giriş yapabilir.` : `${user.name} hesabı ${user.isActive ? "kapatıldı" : "açıldı"}.`);
     });
   }
 
@@ -98,7 +98,7 @@ export default function UserRoles({ initialUsers, adminId }: { initialUsers: Use
       {notice && <p className="admin-users-notice" role="status">{notice}</p>}
       {visible.length === 0 ? <div className="admin-users-empty">Eşleşen kullanıcı yok.</div> : visible.map((user) => (
         <article className="admin-user-card" key={user.id}>
-          <div className="admin-user-summary"><span className="admin-user-avatar">{user.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toLocaleUpperCase("tr-TR")}</span><div><strong>{user.name}</strong><span>{user.email}</span></div><span className={`admin-user-state ${user.isActive ? "active" : "inactive"}`}>{user.isActive ? "Aktif" : "Kapalı"}</span></div>
+          <div className="admin-user-summary"><span className="admin-user-avatar">{user.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toLocaleUpperCase("tr-TR")}</span><div><strong>{user.name}</strong><span>{user.email}</span></div><span className={`admin-user-state ${user.isActive ? "active" : "inactive"}`}>{user.isActive ? "Aktif" : user.pending ? "Başvuru bekliyor" : "Kapalı"}</span></div>
           <div className="admin-user-fields">
             <label>Rol<select value={user.role} onChange={(event) => update(user.id, { role: event.target.value })}>{roles.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             {user.role === "technician" && <>
@@ -112,7 +112,7 @@ export default function UserRoles({ initialUsers, adminId }: { initialUsers: Use
           </div>
           {user.id !== adminId && <div className="admin-user-manage">
             <button className="button button-secondary" onClick={() => createResetLink(user)} disabled={Boolean(savingId) || !user.isActive}><KeyRound size={15}/> Parola bağlantısı</button>
-            <button className="button button-secondary" onClick={() => toggleActive(user)} disabled={Boolean(savingId)}>{user.isActive ? <><Lock size={15}/> Hesabı kapat</> : <><Unlock size={15}/> Hesabı aç</>}</button>
+            <button className="button button-secondary" onClick={() => toggleActive(user)} disabled={Boolean(savingId)}>{user.isActive ? <><Lock size={15}/> Hesabı kapat</> : user.pending ? <><Unlock size={15}/> Başvuruyu onayla</> : <><Unlock size={15}/> Hesabı aç</>}</button>
             <button className="button button-danger-outline" onClick={() => remove(user)} disabled={Boolean(savingId)}><Trash2 size={15}/> Sil</button>
           </div>}
           {resetLink?.userId === user.id && <div className="admin-user-reset" role="status">

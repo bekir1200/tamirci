@@ -25,7 +25,7 @@ export async function PATCH(request: Request, context: Context) {
     if (userId === actor.id) return NextResponse.json({ error: "Kendi hesabını kapatamazsın." }, { status: 409 });
     const updated = await withTransaction(async (client) => {
       await client.query("SELECT pg_advisory_xact_lock(741029)");
-      return client.query(`UPDATE users SET is_active = $2, updated_at = now() WHERE id = $1`, [userId, isActive]);
+      return client.query(`UPDATE users SET is_active = $2, technician_application = CASE WHEN $2 THEN NULL ELSE technician_application END, updated_at = now() WHERE id = $1`, [userId, isActive]);
     });
     if (!updated.rowCount) return NextResponse.json({ error: "Kullanıcı bulunamadı." }, { status: 404 });
     return NextResponse.json({ isActive });

@@ -42,5 +42,6 @@ export async function signInWithCredentials(input: {
 async function explainFailure(email: string, password: string, authError: string) {
   if (authError !== "CredentialsSignin") return authError;
   const check = await checkLocalLogin(email, password);
+  if (check.status === "pending") return "ApplicationPending";
   return check.status === "unverified" ? "EmailNotVerified" : authError;
 }
