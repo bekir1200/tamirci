@@ -4,6 +4,7 @@ import { ArrowLeft, Truck } from "lucide-react";
 import { AuthenticationRequiredError, PermissionDeniedError, getCurrentUser } from "@/lib/authorization";
 import { query } from "@/lib/db";
 import PanelSidebar from "../panel-sidebar";
+import CourierMap from "./courier-map";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,7 @@ export default async function CouriersPage() {
     <header className="operations-header"><Link href="/panel"><ArrowLeft size={18}/> Panele dön</Link><span>AloJetCep · {user.role === "admin" ? "Admin" : "Görevli"}</span></header>
     <div className="operations-main">
       <div className="operations-title"><div><span className="request-eyebrow">TESLİMAT</span><h1>Kuryeler</h1><p>Kimin elinde hangi cihaz var, kaç teslimat yapmış.</p></div></div>
+      <CourierMap />
       {couriers.rows.length === 0 ? <div className="operations-empty">
         <p>Henüz kurye yok.</p>
         <p>{user.role === "admin" ? <>Kurye eklemek için kişi siteye üye olsun, sonra <Link href="/admin/users">Kullanıcı ve roller</Link> sayfasından rolünü “Kurye” yap.</> : "Kurye eklemesi için admine haber ver."}</p>

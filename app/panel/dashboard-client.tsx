@@ -19,6 +19,7 @@ import {
   RequestStatus, RepairRequest, Technician, SentOffer, RepairEvent, Screen, TechnicianJobStatus, CourierJobStatus, Delivery, Courier, DeviceCustody, statusClass, mapRequest, mapTechnician, mapTechnicianJobStatus, mapRepairEvent, describeRepairEvent, formatRepairEventTime, mapCustomerJobStatus, getDeviceCustody,
   formatMoney,
 } from "./panel-data";
+import LocationShare from "./location-share";
 
 export default function PanelDashboard({ user }: { user: CurrentUser }) {
   const roleName: Record<CurrentUser["role"], "Görevli" | "Admin" | "Usta" | "Kurye" | "Müşteri"> = { admin: "Admin", staff: "Görevli", technician: "Usta", courier: "Kurye", customer: "Müşteri" };
@@ -478,7 +479,7 @@ export default function PanelDashboard({ user }: { user: CurrentUser }) {
             setTechnicianAvailable(available);
             } catch { setNotice("Müsaitlik durumun kaydedilemedi."); }
             finally { setAvailabilityPending(false); }
-          }} /> : screen === "courier" ? <CourierDashboard deliveries={deliveries.filter((delivery) => courierView === "completed" ? delivery.delivery_status === "delivered" : delivery.delivery_status !== "delivered")} selectedId={selectedDeliveryId} onSelect={setSelectedDeliveryId} loading={deliveryLoading} error={deliveryError} pending={deliveryPending} onRetry={() => void loadDeliveries()} onStatusChange={updateDelivery} /> : customerRequest ? <CustomerTracking request={customerRequest} status={mapCustomerJobStatus(customerRequest)} courierStatus={customerRequest.deliveryStatus} eventHistory={eventHistory} pending={approvalPending} onApprove={async () => {
+          }} /> : screen === "courier" ? <><LocationShare userKey={user.email} /><CourierDashboard deliveries={deliveries.filter((delivery) => courierView === "completed" ? delivery.delivery_status === "delivered" : delivery.delivery_status !== "delivered")} selectedId={selectedDeliveryId} onSelect={setSelectedDeliveryId} loading={deliveryLoading} error={deliveryError} pending={deliveryPending} onRetry={() => void loadDeliveries()} onStatusChange={updateDelivery} /></> : customerRequest ? <CustomerTracking request={customerRequest} status={mapCustomerJobStatus(customerRequest)} courierStatus={customerRequest.deliveryStatus} eventHistory={eventHistory} pending={approvalPending} onApprove={async () => {
             if (approvalPending) return;
             setApprovalPending(true);
             try {

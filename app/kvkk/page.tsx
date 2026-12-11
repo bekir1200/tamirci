@@ -28,6 +28,7 @@ export default function KvkkPage() {
 
         <h2>İşlenen veriler</h2>
         <p>Ad soyad, telefon numarası, e-posta adresi, il ve ilçe, teslimat adresi, cihaz marka ve modeli, IMEI numarası (girilmişse), arıza açıklaması ve talep geçmişi.</p>
+        <p>Kuryeler için: kurye “Konumumu paylaş” seçeneğini açtığında son konumu teslimatların yönetilmesi amacıyla yalnızca yönetici ve görevlilere gösterilir. Konum geçmişi saklanmaz; paylaşım kapatıldığında konum silinir.</p>
 
         <h2>İşleme amaçları</h2>
         <ul>

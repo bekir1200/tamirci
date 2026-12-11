@@ -10,6 +10,7 @@
     "db:promote-admin": "node scripts/promote-admin.cjs"
   },
   "dependencies": {
+    "leaflet": "^1.9.4",
     "lucide-react": "^0.468.0",
     "next": "^16.4.6",
     "next-auth": "^5.0.0-beta.32",
@@ -18,6 +19,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^22.10.0",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.0.0",
