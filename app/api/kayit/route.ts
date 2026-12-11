@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Çok fazla deneme yapıldı. Bir süre sonra tekrar dene." }, { status: 429 });
     }
 
-    const verificationRequired = mailConfigured();
+    const verificationRequired = await mailConfigured();
     const result = await registerLocalAccount({ name, email, password, verified: !verificationRequired });
     if (!result.ok) {
       return NextResponse.json({ error: "Bu e-posta adresiyle bir hesap zaten var." }, { status: 409 });

@@ -31,7 +31,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Çok fazla deneme yapıldı. Bir süre sonra tekrar dene." }, { status: 429 });
     }
 
-    if (mailConfigured()) {
+    if (await mailConfigured()) {
       const account = await findActiveAccountByEmail(email);
       if (account) {
         const token = await createAccountToken(account.id, "password_reset", 60);

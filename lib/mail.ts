@@ -1,9 +1,11 @@
 import "server-only";
+import { getSettings } from "@/lib/settings";
 
-// E-posta gönderimi Resend API üzerinden yapılır. RESEND_API_KEY ve MAIL_FROM
+// E-posta gönderimi Resend API üzerinden yapılır. API anahtarı ve gönderen adresi
 // tanımlı değilse gönderim devre dışıdır; bu durumda e-posta doğrulama istenmez.
-export function mailConfigured() {
-  return Boolean(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
+export async function mailConfigured() {
+  const settings = await getSettings();
+  return Boolean(settings.resend_api_key && settings.mail_from);
 }
 
 export class MailNotConfiguredError extends Error {
@@ -14,15 +16,16 @@ export class MailNotConfiguredError extends Error {
 }
 
 export async function sendMail(input: { to: string; subject: string; text: string }) {
-  if (!mailConfigured()) throw new MailNotConfiguredError();
+  const settings = await getSettings();
+  if (!settings.resend_api_key || !settings.mail_from) throw new MailNotConfiguredError();
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      Authorization: `Bearer ${settings.resend_api_key}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: process.env.MAIL_FROM,
+      from: settings.mail_from,
       to: [input.to],
       subject: input.subject,
       text: input.text,

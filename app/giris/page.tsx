@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
-import { authSetup, signIn } from "@/auth";
+import { getAuthSetup, signIn } from "@/auth";
 import AuthForm from "./auth-form";
 
 const errorMessages: Record<string, string> = {
@@ -42,6 +42,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const redirectTo = next?.startsWith("/") && !next.startsWith("//") ? next : "/panel";
   const loginHref = next ? `/giris?next=${encodeURIComponent(redirectTo)}` : "/giris";
   const registerHref = next ? `/giris?mod=kayit&next=${encodeURIComponent(redirectTo)}` : "/giris?mod=kayit";
+  const authSetup = await getAuthSetup();
   const googleReady = authSetup.secretConfigured && authSetup.googleConfigured;
   const microsoftReady = authSetup.secretConfigured && authSetup.microsoftConfigured;
   const errorMessage = error ? errorMessages[error] ?? errorMessages.Default : "";

@@ -4,33 +4,24 @@ import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id";
 import Credentials from "next-auth/providers/credentials";
 import { credentialStamp, findOrCreateOAuthAccount, verifyLocalAccount } from "@/lib/credentials";
 import { recordDailyMetric } from "@/lib/analytics";
+import { getSettings } from "@/lib/settings";
 import { clearRateLimit, clientIp, consumeRateLimit } from "@/lib/rate-limit";
 
 class RateLimitedSignin extends CredentialsSignin {
   code = "RateLimited";
 }
 
-const googleConfigured = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
-const microsoftConfigured = Boolean(
-  process.env.AUTH_MICROSOFT_ENTRA_ID_ID && process.env.AUTH_MICROSOFT_ENTRA_ID_SECRET,
-);
+// Google ve Microsoft anahtarları admin panelinden değişebildiği için her istekte okunur.
+export async function getAuthSetup() {
+  const settings = await getSettings();
+  return {
+    secretConfigured: Boolean(process.env.AUTH_SECRET),
+    googleConfigured: Boolean(settings.google_client_id && settings.google_client_secret),
+    microsoftConfigured: Boolean(settings.microsoft_client_id && settings.microsoft_client_secret),
+  };
+}
 
-export const authSetup = {
-  secretConfigured: Boolean(process.env.AUTH_SECRET),
-  googleConfigured,
-  microsoftConfigured,
-};
-
-const providers = [
-  ...(googleConfigured ? [Google] : []),
-  ...(microsoftConfigured
-    ? [
-        MicrosoftEntraID({
-          issuer: process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER,
-        }),
-      ]
-    : []),
-  Credentials({
+const credentialsProvider = Credentials({
     id: "credentials",
     name: "E-posta ve parola",
     credentials: {
@@ -57,11 +48,26 @@ const providers = [
       await clearRateLimit(accountKey);
       return { id: account.id, name: account.name, email: account.email, role: account.role, stamp: credentialStamp(account.passwordHash) };
     },
-  }),
-];
+});
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
-  providers,
+async function buildProviders() {
+  const settings = await getSettings();
+  const { googleConfigured, microsoftConfigured } = await getAuthSetup();
+  return [
+    ...(googleConfigured ? [Google({ clientId: settings.google_client_id, clientSecret: settings.google_client_secret })] : []),
+    ...(microsoftConfigured
+      ? [MicrosoftEntraID({
+          clientId: settings.microsoft_client_id,
+          clientSecret: settings.microsoft_client_secret,
+          issuer: settings.microsoft_issuer || undefined,
+        })]
+      : []),
+    credentialsProvider,
+  ];
+}
+
+export const { handlers, auth, signIn, signOut } = NextAuth(async () => ({
+  providers: await buildProviders(),
   pages: { signIn: "/giris" },
   session: { strategy: "jwt" },
   callbacks: {
@@ -110,4 +116,4 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
     },
   },
-});
+}));

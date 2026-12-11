@@ -1,11 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { operator } from "@/lib/legal";
+import { getSettings } from "@/lib/settings";
 
 export const metadata = { title: "Aydınlatma metni | AloJetCep" };
 
-export default function KvkkPage() {
+export const revalidate = 60;
+
+export default async function KvkkPage() {
+  const settings = await getSettings();
+  const operator = { name: settings.business_name, address: settings.business_address, email: settings.business_email };
+
   return (
     <main className="legal-page">
       <header className="login-header">

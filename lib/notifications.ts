@@ -16,8 +16,10 @@ const statusMessages: Record<string, { subject: string; text: string; sms?: bool
 // Talep durumu değiştiğinde müşteriye e-posta ve SMS gönderir. Hata talep işlemini bozmaz.
 export async function notifyCustomerOfStatus(requestId: string, status: string) {
   const template = statusMessages[status];
-  if (!template || (!mailConfigured() && !(template.sms && smsConfigured()))) return;
+  if (!template) return;
   try {
+    const [mail, sms] = await Promise.all([mailConfigured(), smsConfigured()]);
+    if (!mail && !(template.sms && sms)) return;
     const result = await query<{ customer_email: string | null; customer_phone: string | null; reference: string; device: string; customer_quote_amount: string | null }>(
       `SELECT customer_email, customer_phone, reference, device, customer_quote_amount FROM repair_requests WHERE id = $1`,
       [requestId],
@@ -30,14 +32,14 @@ export async function notifyCustomerOfStatus(requestId: string, status: string) 
     const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
     const phone = row.customer_phone ? normalizeMobile(row.customer_phone) : null;
     const jobs: Promise<void>[] = [];
-    if (mailConfigured() && row.customer_email) {
+    if (mail && row.customer_email) {
       jobs.push(sendMail({
         to: row.customer_email,
         subject: `${template.subject} (${row.reference})`,
         text: `Merhaba,\n\n${row.device} için talep no ${row.reference}: ${template.text}${price}\n\nTalebini AloJetCep panelinden takip edebilirsin.${site ? `\n${site}/panel` : ""}`,
       }));
     }
-    if (template.sms && smsConfigured() && phone) {
+    if (template.sms && sms && phone) {
       jobs.push(sendSms(phone, `AloJetCep ${row.reference}: ${template.text}${price}${site ? ` ${site}/panel` : ""}`));
     }
     // Biri başarısız olsa da diğeri gider.

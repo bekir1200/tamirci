@@ -402,6 +402,7 @@ export default function PanelDashboard({ user }: { user: CurrentUser }) {
             {role === "Admin" && <Link className="nav-item" href="/admin/users"><ShieldCheck size={18} /><span>Kullanıcı ve roller</span></Link>}
             {role === "Admin" && <Link className="nav-item" href="/panel/rapor"><Activity size={18} /><span>Kazanç raporu</span></Link>}
             {role === "Admin" && <Link className="nav-item" href="/panel/faturalar"><ReceiptText size={18} /><span>Fatura ve maliyetler</span></Link>}
+            {role === "Admin" && <Link className="nav-item" href="/panel/ayarlar"><SlidersHorizontal size={18} /><span>Site ayarları</span></Link>}
             <Link className="nav-item" href="/panel/hesabim" onClick={() => setMobileNav(false)}><Settings2 size={18} /><span>Hesabım</span></Link>
           </nav>
         </>}

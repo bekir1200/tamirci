@@ -4,23 +4,37 @@ import {
   ArrowDownRight, ArrowRight, BatteryCharging, Check, CheckCircle2,
   ChevronRight, Clock3, MapPin, ShieldCheck, Smartphone, Sparkles, Wrench,
 } from "lucide-react";
-import { operator } from "@/lib/legal";
+import { getSettings } from "@/lib/settings";
 
-const structuredData = {
-  "@context": "https://schema.org",
-  "@type": "LocalBusiness",
-  name: "AloJetCep",
-  description: "Telefon arızası için sana yakın ustalara kontrollü yönlendirme ve şeffaf tamir süreci.",
-  ...(operator.phone ? { telephone: operator.phone } : {}),
-};
+// Sayfa önbellekten sunulur; ayar kaydedilince hemen, ayrıca dakikada bir yenilenir.
+export const revalidate = 60;
 
-const services = [
-  { icon: Smartphone, title: "Ekran değişimi", detail: "Kırık ve görüntü sorunları" },
-  { icon: BatteryCharging, title: "Pil değişimi", detail: "Hızlı tükenen piller" },
-  { icon: Wrench, title: "Şarj ve bağlantı", detail: "Soket, ses ve bağlantı" },
-];
+export async function generateMetadata() {
+  const { seo_title: title, seo_description: description } = await getSettings();
+  return {
+    title,
+    description,
+    openGraph: { title, description, type: "website", locale: "tr_TR", siteName: "AloJetCep", images: [{ url: "/brand/alojetcep-logo.png" }] },
+    twitter: { card: "summary", title, description },
+  };
+}
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const settings = await getSettings();
+  const phone = settings.business_phone;
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: "AloJetCep",
+    description: settings.seo_description,
+    ...(phone ? { telephone: phone } : {}),
+  };
+  const services = [Smartphone, BatteryCharging, Wrench].map((icon, index) => ({
+    icon,
+    title: settings[`home_service${index + 1}_title`],
+    detail: settings[`home_service${index + 1}_detail`],
+  }));
+
   return (
     <main className="landing-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
@@ -38,9 +52,9 @@ export default function LandingPage() {
 
       <section className="landing-hero">
         <div className="hero-copy">
-          <div className="hero-eyebrow"><span className="eyebrow-spark"><Sparkles size={14} /></span> Telefon tamirinde yeni bir kolaylık</div>
-          <h1>Telefonun bozuldu.<br /><span>Çözümü yakınında.</span></h1>
-          <p className="hero-description">İhtiyacına uygun telefon tamircisini bulalım. Talebin ekibimiz tarafından incelensin, uygun ustalar arasından sana özel yönlendirme yapılsın.</p>
+          <div className="hero-eyebrow"><span className="eyebrow-spark"><Sparkles size={14} /></span> {settings.home_eyebrow}</div>
+          <h1>{settings.home_title}<br /><span>{settings.home_title_accent}</span></h1>
+          <p className="hero-description">{settings.home_description}</p>
           <div className="hero-actions">
             <Link className="button-primary" href="/talep">Tamir talebi oluştur <ArrowRight size={17} /></Link>
             <a className="button-secondary" href="#hizmetler">Hizmetleri gör <ArrowDownRight size={17} /></a>
@@ -85,13 +99,13 @@ export default function LandingPage() {
 
       <section className="services-section" id="hizmetler">
         <div className="services-heading"><div><span className="section-kicker">YANINDAYIZ</span><h2>Telefonun için doğru çözüm</h2><p>Günlük hayatta en sık karşılaşılan arızalarda destek al.</p></div><a href="#nasil-calisir">Süreci öğren <ArrowRight size={15} /></a></div>
-        <div className="services-grid">{services.map(({ icon: Icon, title, detail }) => <article className="service-card" key={title}><div className="service-icon"><Icon size={21} /></div><div><h3>{title}</h3><p>{detail}</p></div><ChevronRight size={17} className="service-arrow" /></article>)}</div>
+        <div className="services-grid">{services.map(({ icon: Icon, title, detail }, index) => <article className="service-card" key={index}><div className="service-icon"><Icon size={21} /></div><div><h3>{title}</h3><p>{detail}</p></div><ChevronRight size={17} className="service-arrow" /></article>)}</div>
       </section>
 
-      <section className="landing-cta"><div><span className="section-kicker">ALOJETCEP YANINDA</span><h2>Telefonun için ilk adımı at.</h2><p>Talebini oluştur, gerisini birlikte takip edelim.</p></div><Link href="/talep" className="button-light">Ücretsiz talep oluştur <ArrowRight size={17} /></Link><div className="cta-decoration" /></section>
+      <section className="landing-cta"><div><span className="section-kicker">ALOJETCEP YANINDA</span><h2>{settings.home_cta_title}</h2><p>{settings.home_cta_text}</p></div><Link href="/talep" className="button-light">Ücretsiz talep oluştur <ArrowRight size={17} /></Link><div className="cta-decoration" /></section>
 
-      {operator.phone && <a className="landing-contact" href={`tel:${operator.phone}`}>{operator.phone}</a>}
-      <footer className="landing-footer"><Link className="landing-brand footer-brand" href="/"><Image className="landing-brand-logo" src="/brand/alojetcep-logo.png" alt="AloJetCep" width={280} height={196} /></Link><span>Telefon tamirinde kolay ve şeffaf bir deneyim.</span><span>© 2026 AloJetCep · <Link href="/kvkk">Aydınlatma metni</Link></span></footer>
+      {phone && <a className="landing-contact" href={`tel:${phone}`}>{phone}</a>}
+      <footer className="landing-footer"><Link className="landing-brand footer-brand" href="/"><Image className="landing-brand-logo" src="/brand/alojetcep-logo.png" alt="AloJetCep" width={280} height={196} /></Link><span>{settings.home_footer}</span><span>© 2026 AloJetCep · <Link href="/kvkk">Aydınlatma metni</Link></span></footer>
     </main>
   );
 }

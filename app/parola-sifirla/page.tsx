@@ -6,7 +6,9 @@ import { RequestResetForm } from "./forms";
 
 export const metadata = { title: "Parolanı sıfırla | AloJetCep" };
 
-export default function ResetRequestPage() {
+export const dynamic = "force-dynamic";
+
+export default async function ResetRequestPage() {
   return (
     <main className="login-page">
       <header className="login-header">
@@ -19,7 +21,7 @@ export default function ResetRequestPage() {
         <span className="login-kicker"><span /> PAROLA SIFIRLAMA</span>
         <h1 id="reset-title">Parolanı mı unuttun?</h1>
         <p className="login-intro">Kayıtlı e-posta adresini gir, sana sıfırlama bağlantısı gönderelim.</p>
-        {mailConfigured() ? <RequestResetForm /> : <p className="credentials-message" role="status">Parola sıfırlama şu anda kullanılamıyor. Lütfen daha sonra tekrar dene.</p>}
+        {await mailConfigured() ? <RequestResetForm /> : <p className="credentials-message" role="status">Parola sıfırlama şu anda kullanılamıyor. Lütfen daha sonra tekrar dene.</p>}
       </section>
     </main>
   );
