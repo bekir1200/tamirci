@@ -86,16 +86,16 @@ export async function registerLocalAccount(input: { name: string; email: string;
 // Usta başvurusu: hesabı pasif açar (role technician), admin onaylayana kadar giriş yapılamaz.
 export async function registerTechnicianApplication(input: {
   name: string; email: string; password: string; verified: boolean;
-  shopName: string; shopPhone: string; city: string; district: string;
+  shopName: string; shopPhone: string; shopAddress: string; city: string; district: string;
 }) {
   const email = normalizeEmail(input.email);
   const passwordHash = await hashPassword(input.password);
   try {
     const result = await query<AccountRow>(
-      `INSERT INTO users (id, full_name, email, password_hash, role, is_active, technician_application, shop_name, shop_phone, city, district, email_verified_at)
-       VALUES ($1, $2, $3, $4, 'technician', false, 'pending', $5, $6, $7, $8, CASE WHEN $9::boolean THEN now() ELSE NULL END)
+      `INSERT INTO users (id, full_name, email, password_hash, role, is_active, technician_application, shop_name, shop_phone, city, district, email_verified_at, shop_address, application_consent_at)
+       VALUES ($1, $2, $3, $4, 'technician', false, 'pending', $5, $6, $7, $8, CASE WHEN $9::boolean THEN now() ELSE NULL END, $10, now())
        RETURNING id, full_name, email, password_hash, role, is_active, created_at`,
-      [randomUUID(), input.name.trim(), email, passwordHash, input.shopName.trim(), input.shopPhone.trim(), input.city.trim(), input.district.trim(), input.verified],
+      [randomUUID(), input.name.trim(), email, passwordHash, input.shopName.trim(), input.shopPhone.trim(), input.city.trim(), input.district.trim(), input.verified, input.shopAddress.trim()],
     );
     const account = mapAccount(result.rows[0]);
     if (!account) throw new Error("Registered account is missing its password hash");

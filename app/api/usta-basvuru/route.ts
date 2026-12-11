@@ -34,7 +34,10 @@ export async function POST(request: Request) {
   const shopPhone = text(values, "shopPhone");
   const city = text(values, "city");
   const district = text(values, "district");
+  const shopAddress = text(values, "shopAddress");
 
+  if (values.consent !== true) return NextResponse.json({ error: "İletişim onayını işaretlemelisin." }, { status: 400 });
+  if (shopAddress.length < 10 || shopAddress.length > 300) return NextResponse.json({ error: "Atölye adresi 10 ile 300 karakter arasında olmalı." }, { status: 400 });
   if (name.length < 2 || name.length > 80) return NextResponse.json({ error: "Ad soyad 2 ile 80 karakter arasında olmalı." }, { status: 400 });
   if (!isEmail(email)) return NextResponse.json({ error: "Geçerli bir e-posta adresi gir." }, { status: 400 });
   if (password.length < 6 || password.length > 128) return NextResponse.json({ error: "Parola 6 ile 128 karakter arasında olmalı." }, { status: 400 });
@@ -48,7 +51,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Çok fazla deneme yapıldı. Bir süre sonra tekrar dene." }, { status: 429 });
     }
     const verificationRequired = await mailConfigured();
-    const result = await registerTechnicianApplication({ name, email, password, verified: !verificationRequired, shopName, shopPhone, city, district });
+    const result = await registerTechnicianApplication({ name, email, password, verified: !verificationRequired, shopName, shopPhone, shopAddress, city, district });
     if (!result.ok) return NextResponse.json({ error: "Bu e-posta adresiyle bir hesap zaten var." }, { status: 409 });
 
     if (verificationRequired) {

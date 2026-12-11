@@ -56,6 +56,7 @@ export default function UstaAuth({ initialMode }: { initialMode: "login" | "appl
           name: String(formData.get("name") ?? ""), email, password,
           shopName: String(formData.get("shopName") ?? ""), shopPhone: String(formData.get("shopPhone") ?? ""),
           city: String(formData.get("city") ?? ""), district: String(formData.get("district") ?? ""),
+          shopAddress: String(formData.get("shopAddress") ?? ""), consent: formData.get("consent") === "on",
         }),
       });
       const result = (await response.json()) as { error?: string; verificationRequired?: boolean };
@@ -89,6 +90,7 @@ export default function UstaAuth({ initialMode }: { initialMode: "login" | "appl
               <label className="credentials-field"><span>İl</span><select name="city" defaultValue="" required><option value="" disabled>İl seç</option>{provinces.map((province) => <option key={province}>{province}</option>)}</select></label>
               <label className="credentials-field"><span>İlçe</span><input name="district" type="text" placeholder="İlçe" required minLength={2} maxLength={50} /></label>
             </div>
+            <label className="credentials-field"><span>Atölye açık adresi</span><textarea name="shopAddress" autoComplete="street-address" placeholder="Mahalle, sokak, bina no (kurye cihazı buradan alıp getirecek)" rows={2} required minLength={10} maxLength={300} /></label>
           </>}
           <label className="credentials-field"><span>E-posta</span><input name="email" type="email" autoComplete="email" placeholder="ornek@eposta.com" required maxLength={254} /></label>
           <label className="credentials-field"><span>Parola</span><input name="password" type="password" autoComplete={mode === "apply" ? "new-password" : "current-password"} placeholder={mode === "apply" ? "En az 6 karakter" : "Parolanız"} required minLength={mode === "apply" ? 6 : 1} maxLength={128} /></label>

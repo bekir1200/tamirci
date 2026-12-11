@@ -18,7 +18,7 @@ export async function GET() {
     if (user.role === "admin" || user.role === "staff") {
       const result = await query(
         `SELECT r.id, r.reference, r.customer_name, r.customer_email, r.customer_phone, r.device, r.issue,
-                r.description, r.repair_notes, r.imei, r.warranty_status, r.warranty_expires_on, r.warranty_checked_at, r.delivery_address, r.city, r.district, r.status, r.priority, r.created_at,
+                r.description, r.repair_notes, r.imei, r.warranty_status, r.warranty_expires_on, r.warranty_checked_at, r.delivery_address, r.delivery_method, r.city, r.district, r.status, r.priority, r.created_at,
                 r.technician_quote_amount, r.customer_quote_amount, r.quote_rejected_at,
                 r.assigned_technician_id,
                 t.full_name AS technician_name,
@@ -87,8 +87,13 @@ export async function POST(request: Request) {
     const description = typeof body.description === "string" ? body.description.trim() : "";
     const imei = typeof body.imei === "string" ? body.imei.trim() : "";
     const deliveryAddress = typeof body.deliveryAddress === "string" ? body.deliveryAddress.trim() : "";
+    const deliveryMethod = body.deliveryMethod === "in_person" ? "in_person" : body.deliveryMethod === "courier" || body.deliveryMethod === undefined ? "courier" : null;
     const customerEmail = typeof body.customerEmail === "string" ? body.customerEmail.trim().toLowerCase() : "";
 
+    if (!deliveryMethod) return NextResponse.json({ error: "Teslim yöntemi geçersiz." }, { status: 400 });
+    if (user.role === "customer" && body.contactConsent !== true) return NextResponse.json({ error: "İletişim onayını işaretlemelisin." }, { status: 400 });
+    if (deliveryMethod === "courier" && user.role === "customer" && deliveryAddress.length < 10) return NextResponse.json({ error: "Kurye için mahalle, sokak, bina ve daire bilgisini içeren açık adres yaz (en az 10 karakter)." }, { status: 400 });
+    if (deliveryAddress && deliveryAddress.length < 10) return NextResponse.json({ error: "Adres en az 10 karakter olmalı." }, { status: 400 });
     if (imei && !/^\d{15}$/.test(imei)) return NextResponse.json({ error: "IMEI 15 rakamdan oluşmalı." }, { status: 400 });
     if (customerEmail && (customerEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail))) return NextResponse.json({ error: "Geçerli bir müşteri e-postası gir." }, { status: 400 });
 
@@ -115,10 +120,10 @@ export async function POST(request: Request) {
     const created = await withTransaction(async (client) => {
       const result = await client.query(
         `INSERT INTO repair_requests
-          (id, reference, customer_user_id, customer_name, customer_email, customer_phone, device, issue, description, city, district, imei, delivery_address)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+          (id, reference, customer_user_id, customer_name, customer_email, customer_phone, device, issue, description, city, district, imei, delivery_address, delivery_method, contact_consent_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, CASE WHEN $15::boolean THEN now() ELSE NULL END)
          RETURNING id, reference, status, created_at`,
-        [id, reference, customerUserId, customerName, linkedEmail, phone, device, issue, description, city, district, imei || null, deliveryAddress || null],
+        [id, reference, customerUserId, customerName, linkedEmail, phone, device, issue, description, city, district, imei || null, deliveryMethod === "courier" ? deliveryAddress || null : null, deliveryMethod, body.contactConsent === true],
       );
       await client.query(
         `INSERT INTO repair_events (request_id, actor_id, event_type, to_status, details)

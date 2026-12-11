@@ -43,6 +43,7 @@ export default function RepairRequestPage() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [deliveryMethod, setDeliveryMethod] = useState<"courier" | "in_person">("courier");
   const [brand, setBrand] = useState("");
   const [model, setModel] = useState("");
   const [catalogModels, setCatalogModels] = useState<string[]>([]);
@@ -102,6 +103,7 @@ export default function RepairRequestPage() {
           device: `${String(data.get("brand") ?? "")} ${String(data.get("model") ?? "")}`.trim(),
           issue: String(data.get("issue") ?? "").trim(), city: String(data.get("city") ?? "").trim(),
           district: String(data.get("district") ?? "").trim(), description: String(data.get("description") ?? "").trim(), imei: String(data.get("imei") ?? "").trim(), deliveryAddress: String(data.get("deliveryAddress") ?? "").trim(),
+          deliveryMethod, contactConsent: data.get("contactConsent") === "on",
         }),
       });
       const result = await response.json() as { request?: { reference?: string }; error?: string };
@@ -116,6 +118,7 @@ export default function RepairRequestPage() {
       form.reset();
       setBrand("");
       setModel("");
+      setDeliveryMethod("courier");
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Talep oluşturulamadı. Tekrar dene.");
       form.querySelector<HTMLElement>("[data-form-error]")?.focus();
@@ -174,7 +177,12 @@ export default function RepairRequestPage() {
                   <label className="request-field"><span>Telefon numarası</span><input name="phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="05xx xxx xx xx" pattern="[+]?[0-9 ()-]{10,20}" title="Geçerli bir telefon numarası gir." required /></label>
                   <label className="request-field"><span>İl</span><span className="request-select-wrap"><select name="city" autoComplete="address-level1" defaultValue="" required><option value="" disabled>İl seç</option>{provinces.map((province) => <option key={province}>{province}</option>)}</select><span aria-hidden="true" className="request-select-chevron" /></span></label>
                   <label className="request-field"><span>İlçe</span><input name="district" autoComplete="address-level2" placeholder="İlçe" maxLength={50} required /></label>
-                  <label className="request-field request-field-full"><span>Cihazın alınacağı adres <small>Kurye istersen</small></span><textarea name="deliveryAddress" autoComplete="street-address" placeholder="Mahalle, sokak, bina ve daire" rows={3} maxLength={300} /></label>
+                  <fieldset className="request-field request-field-full" style={{ border: 0, padding: 0, margin: 0 }}>
+                    <span>Cihazı nasıl teslim edeceksin?</span>
+                    <label><input type="radio" name="deliveryMethod" value="courier" checked={deliveryMethod === "courier"} onChange={() => setDeliveryMethod("courier")} /> Kurye gelip alsın</label>
+                    <label><input type="radio" name="deliveryMethod" value="in_person" checked={deliveryMethod === "in_person"} onChange={() => setDeliveryMethod("in_person")} /> Elden teslim edeceğim</label>
+                  </fieldset>
+                  {deliveryMethod === "courier" && <label className="request-field request-field-full"><span>Cihazın alınacağı adres</span><textarea name="deliveryAddress" autoComplete="street-address" placeholder="Mahalle, sokak, bina no ve daire" rows={3} minLength={10} maxLength={300} required /></label>}
                 </div>
               </div>
 
