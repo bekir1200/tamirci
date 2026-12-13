@@ -120,15 +120,18 @@ export async function POST(request: Request) {
           [...documentValues.slice(0, 9), user.id],
         );
       }
+      // Ustanın fatura tutarı onaylanmış maliyeti değiştiremez; yalnızca boşsa doldurur. Admin düzeltebilir.
       await client.query(
         `INSERT INTO repair_financials (request_id, customer_sale_amount, technician_cost_amount, updated_by)
          VALUES ($1, $2, $3, $4)
          ON CONFLICT (request_id) DO UPDATE SET
-           customer_sale_amount = CASE WHEN $2::numeric IS NULL THEN repair_financials.customer_sale_amount ELSE EXCLUDED.customer_sale_amount END,
-           technician_cost_amount = CASE WHEN $3::numeric IS NULL THEN repair_financials.technician_cost_amount ELSE EXCLUDED.technician_cost_amount END,
+           customer_sale_amount = COALESCE(EXCLUDED.customer_sale_amount, repair_financials.customer_sale_amount),
+           technician_cost_amount = CASE WHEN $5::boolean
+             THEN COALESCE(EXCLUDED.technician_cost_amount, repair_financials.technician_cost_amount)
+             ELSE COALESCE(repair_financials.technician_cost_amount, EXCLUDED.technician_cost_amount) END,
            updated_by = EXCLUDED.updated_by, updated_at = now()`,
         [requestId, documentType === "customer_sale" ? totalAmount.toFixed(2) : null,
-          documentType === "technician_purchase" ? totalAmount.toFixed(2) : null, user.id],
+          documentType === "technician_purchase" ? totalAmount.toFixed(2) : null, user.id, user.role === "admin"],
       );
       return { ok: true } as const;
     });
