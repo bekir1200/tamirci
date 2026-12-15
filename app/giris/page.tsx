@@ -44,8 +44,11 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   if (technicianHost && (await headers()).get("host")?.toLowerCase().replace(/:\d+$/, "") === technicianHost) {
     redirect(`/usta?mod=giris${next?.startsWith("/") && !next.startsWith("//") ? `&next=${encodeURIComponent(next)}` : ""}`);
   }
+  // Kurye alt alanında hesap açılmaz ve sosyal giriş yoktur; kuryeyi admin tanımlar.
+  const courierHost = (process.env.COURIER_HOST ?? "").trim().toLowerCase();
+  const onCourierHost = Boolean(courierHost) && (await headers()).get("host")?.toLowerCase().replace(/:\d+$/, "") === courierHost;
   const verifiedNotice = verified === "1" ? "E-posta adresin doğrulandı. Şimdi giriş yapabilirsin." : undefined;
-  const mode = mod === "kayit" ? "register" : "login";
+  const mode = mod === "kayit" && !onCourierHost ? "register" : "login";
   const redirectTo = next?.startsWith("/") && !next.startsWith("//") ? next : "/panel";
   const loginHref = next ? `/giris?next=${encodeURIComponent(redirectTo)}` : "/giris";
   const registerHref = next ? `/giris?mod=kayit&next=${encodeURIComponent(redirectTo)}` : "/giris?mod=kayit";
@@ -78,13 +81,13 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         <h1 id="login-title">{mode === "register" ? "Hesabını oluştur." : "Tekrar hoş geldin."}</h1>
         <p className="login-intro">{mode === "register" ? "AloJetCep’e katıl, tamir sürecini kolayca takip et." : "AloJetCep hesabına güvenle giriş yap."}</p>
 
-        <nav className="login-mode-tabs" aria-label="Hesap işlemi">
+        {!onCourierHost && <nav className="login-mode-tabs" aria-label="Hesap işlemi">
           <Link href={loginHref} className={mode === "login" ? "active" : ""} aria-current={mode === "login" ? "page" : undefined}>Giriş yap</Link>
           <Link href={registerHref} className={mode === "register" ? "active" : ""} aria-current={mode === "register" ? "page" : undefined}>Hesap oluştur</Link>
-        </nav>
+        </nav>}
         <AuthForm key={mode} mode={mode} error={error} notice={verifiedNotice} />
 
-        {(googleReady || microsoftReady) && (<>
+        {!onCourierHost && (googleReady || microsoftReady) && (<>
         <div className="login-providers">
           <form action={signInWithGoogle}>
             <button className="login-provider-button" type="submit" disabled={!googleReady}>
